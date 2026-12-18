@@ -10,16 +10,27 @@ class VideoSeekTest {
         assertEquals("0:00", VideoSeek.formatTime(0.0))
         assertEquals("12:05", VideoSeek.formatTime(725.2))
         assertEquals("1:02:05", VideoSeek.formatTime(3725.0))
-        assertEquals("+0:37", VideoSeek.formatDelta(37.0))
-        assertEquals("−1:02", VideoSeek.formatDelta(-62.0))
+        // T14: 1분 미만은 초 단위("+15초"), 그 이상은 분:초, 부호는 +/-
+        assertEquals("+37s", VideoSeek.formatDelta(37.0))
+        assertEquals("+15초", VideoSeek.formatDelta(15.2) { it.toString() + "초" })
+        assertEquals("-1:30", VideoSeek.formatDelta(-90.0))
+        assertEquals("-1:02", VideoSeek.formatDelta(-62.0))
+        assertEquals("+1:00", VideoSeek.formatDelta(59.6))
         assertEquals("", VideoSeek.formatDelta(0.3))   // 시작점 근처 = 취소
     }
 
     @Test fun seekTextAddsChevronWhenFast() {
-        val f = { a: String, b: String, c: String -> "$a ($b / $c)" }
-        assertEquals("+0:37 (12:05 / 45:10)", VideoSeek.seekText(VideoSeek.Ui(true, 37.0, 725.0, 2710.0), "Cancel", f))
-        assertEquals("+0:37 (12:05 / 45:10) »", VideoSeek.seekText(VideoSeek.Ui(true, 37.0, 725.0, 2710.0, fast = true), "Cancel", f))
-        assertEquals("Cancel (0:30 / 2:00)", VideoSeek.seekText(VideoSeek.Ui(true, 0.0, 30.0, 120.0), "Cancel", f))
+        val sec = { n: Long -> "${n}초" }
+        val f = { a: String, b: String, c: String -> "$a  $b / $c" }
+        val nd = { a: String, b: String -> "$a  $b" }
+        // T14: 넘기는 시간 · 넘어간 위치 · 전체 길이
+        assertEquals("+15초  3:42 / 10:34", VideoSeek.seekText(VideoSeek.Ui(true, 15.0, 222.0, 634.0), "취소", sec, f, nd))
+        assertEquals("-1:30  3:42 / 10:34", VideoSeek.seekText(VideoSeek.Ui(true, -90.0, 222.0, 634.0), "취소", sec, f, nd))
+        assertEquals("+37초  12:05 / 45:10 »", VideoSeek.seekText(VideoSeek.Ui(true, 37.0, 725.0, 2710.0, fast = true), "취소", sec, f, nd))
+        assertEquals("취소  0:30 / 2:00", VideoSeek.seekText(VideoSeek.Ui(true, 0.0, 30.0, 120.0), "취소", sec, f, nd))
+        // 길이를 모르는 영상(실시간): 앞의 둘만
+        assertEquals("+15초  3:42", VideoSeek.seekText(VideoSeek.Ui(true, 15.0, 222.0, 0.0), "취소", sec, f, nd))
+        assertEquals("+15초  3:42", VideoSeek.seekText(VideoSeek.Ui(true, 15.0, 222.0, Double.POSITIVE_INFINITY), "취소", sec, f, nd))
         assertEquals(true, VideoSeek.parse("{\"t\":\"move\",\"d\":5,\"at\":35,\"dur\":120,\"f\":1}")?.fast)
         assertEquals(false, VideoSeek.parse("{\"t\":\"move\",\"d\":5,\"at\":35,\"dur\":120}")?.fast)
     }

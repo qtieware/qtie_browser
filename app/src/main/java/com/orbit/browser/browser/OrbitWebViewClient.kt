@@ -65,7 +65,7 @@ class OrbitWebViewClient(
         fun onBlockedFileTapped(tab: Tab, url: String) {}
 
         /** 새 창의 첫 주소가 광고 팝업 규칙에 걸려 막았다. 탭을 닫고 알린다. 메인 스레드. */
-        fun onPopupAdBlocked(tab: Tab) {}
+        fun onPopupAdBlocked(tab: Tab, url: String) {}
 
         /** 아무 페이지도 열지 못한 새 창 탭이 외부 앱 등으로 끝났다. 탭을 닫는다. */
         fun onBlankPopupDone(tab: Tab) {}
@@ -224,10 +224,10 @@ class OrbitWebViewClient(
             val first = request.url.toString()
             val opener = tab.popupOpenerUrl
             val page = if (UrlUtils.isHttp(opener)) opener else "https://local.invalid/"
-            val blocked = prefs.adBlockEnabled && UrlUtils.isHttp(first) &&
-                runCatching { adblock.engine.blocks(first, page, "popup") }.getOrDefault(false)
+            val blocked = !tab.popupSkipAdRule && prefs.adBlockEnabled && UrlUtils.isHttp(first) &&
+                runCatching { adblock.popupBlocks(first, page) }.getOrDefault(false)
             if (blocked) {
-                mainHandler.post { callbacks.onPopupAdBlocked(tab) }
+                mainHandler.post { callbacks.onPopupAdBlocked(tab, first) }
                 return BLOCKED
             }
         }
@@ -444,7 +444,7 @@ class OrbitWebViewClient(
             }
         }
         val decision = externalDecision(scheme, request.isForMainFrame, request.hasGesture())
-        if (decision != ExternalDecision.WEBVIEW) {
+        if (BuildConfig.DEBUG && decision != ExternalDecision.WEBVIEW) {
             android.util.Log.d("OrbitExt", "$decision scheme=$scheme main=${request.isForMainFrame} gesture=${request.hasGesture()}")
         }
         // 리다이렉트로 사이트가 바뀌는 길에는 요청 가로채기가 다시 불리지 않는다 (W20-7)
@@ -474,6 +474,8 @@ class OrbitWebViewClient(
         if (url !== url0) HttpsFirstNav.cancelPending(tab) else HttpsFirstNav.onPageStarted(tab, url0)
         // "about:blank" başlangıç ekranının taşıyıcısıdır, gerçek gezinme değil.
         if (url != BLANK) tab.isHome = false
+        // 팝업 잠시 허용(T19)은 같은 사이트에 있는 동안만: 다른 사이트로 가기 시작하면 끝낸다
+        tab.popupPauseSite?.let { if (url != BLANK && !PopupPause.matches(it, url)) tab.resumePopups() }
         // Taban rengi belgeye göre: başlangıç ekranında tema zemini, gerçek
         // sayfada beyaz (karartma açık değilse). Bkz. `applyBaseBackground`.
         WebViewFactory.applyBaseBackground(view, prefs, blank = url == BLANK)

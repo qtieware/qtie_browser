@@ -16,7 +16,6 @@
     <string name="home_seed_naver">NAVER</string>
     <string name="home_seed_daum">Daum</string>
     <string name="home_seed_google">Google</string>
-    <string name="home_seed_youtube" translatable="false">YouTube</string>
     <string name="home_seed_weather">KMA Weather</string>
     <string name="home_seed_gov24">Gov24</string>
     <string name="home_seed_chatgpt" translatable="false">ChatGPT</string>

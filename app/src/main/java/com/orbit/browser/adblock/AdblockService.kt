@@ -55,6 +55,22 @@ class AdblockService private constructor(context: Context) {
     var engine: AdblockEngine = AdblockEngine.empty()
         private set
 
+    /** 목록의 `$popup` 규칙만 모은 작은 엔진 (T21-3, [PopupRules]). 새 창의 첫 요청에만 쓴다. */
+    @Volatile
+    var popupEngine: AdblockEngine = AdblockEngine.empty()
+        private set
+    private val popupFile = File(app.filesDir, "popup-rules.txt")
+    @Volatile
+    var popupRuleCount = 0
+        private set
+
+    /**
+     * 새 창(window.open·target=_blank·막았던 새 창 열기)의 주소가 광고 팝업 규칙에 걸리는가 (명세 5.24).
+     * 엔진의 형식 없는 규칙(popup 형식으로 확인)과 `$popup` 규칙 엔진(other 형식)을 함께 본다. 일반 탐색에는 쓰지 않는다.
+     */
+    fun popupBlocks(url: String, page: String): Boolean =
+        engine.blocks(url, page, "popup") || popupEngine.blocks(url, page, "other")
+
     /**
      * Saf ana bilgisayar kurallarının hızlı yolu. Motordan **önce** kurulur:
      * ~670 KB'lık tablo milisaniyeler içinde okunurken tam motor bu cihaz
@@ -579,6 +595,41 @@ class AdblockService private constructor(context: Context) {
         if (current.isValid()) current.swap(built) else engine = built
         // Eski motorun kararları artık geçerli olmayabilir.
         decisions.clear()
+        buildPopupEngine(currentStamp())
+    }
+
+    /**
+     * `$popup` 규칙 엔진을 만든다(T21-3). 목록에서 뽑은 규칙은 [popupFile]에 도장과 함께 두고, 도장이 같으면 다시 뽑지 않는다.
+     * adblock 작업 스레드에서 부른다.
+     */
+    private fun buildPopupEngine(stamp: String) {
+        try {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val head = "! stamp $stamp\n"
+            var text = if (popupFile.isFile) popupFile.readText().takeIf { it.startsWith(head) } else null
+            var scanned = false
+            if (text == null) {
+                val src = ruleSources()
+                val sb = StringBuilder(head)
+                var n = 0
+                for (p in src.paths) File(p).bufferedReader().use { r -> n += PopupRules.collect(r.lineSequence(), sb, PopupRules.MAX - n) }
+                n += PopupRules.collect(src.extra.lineSequence(), sb, PopupRules.MAX - n)
+                text = sb.toString()
+                val tmp = File(popupFile.path + ".new")
+                tmp.writeText(text)
+                if (!tmp.renameTo(popupFile)) { popupFile.delete(); tmp.renameTo(popupFile) }
+                scanned = true
+            }
+            val count = text.count { it == '\n' } - 1
+            val built = if (count > 0) AdblockEngine.fromFiles(emptyArray(), 0, text) else null
+            val old = popupEngine
+            popupEngine = built ?: AdblockEngine.empty()
+            popupRuleCount = if (built != null) count else 0
+            old.close()
+            Log.i(TAG, "popup 규칙 ${popupRuleCount}개 (${if (scanned) "목록에서 뽑음" else "저장본"}), ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+        } catch (t: Throwable) {
+            Log.w(TAG, "popup 규칙 엔진 실패: ${t.message}")
+        }
     }
 
     /**

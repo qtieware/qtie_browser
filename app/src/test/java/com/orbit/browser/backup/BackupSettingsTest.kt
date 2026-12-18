@@ -25,7 +25,7 @@ class BackupSettingsTest {
                 }
                 is SettingType.Commands -> listOf("BACK", "RELOAD", "NEW_TAB")
                 is SettingType.GestureMap -> mapOf("DR" to "CLOSE_TAB", "U" to "RELOAD")
-                is SettingType.StrList -> listOf("example.com", "*.example.org")
+                is SettingType.StrList -> if (k.startsWith("extLink")) listOf("kakaotalk", "com.example.app") else listOf("example.com", "*.example.org")
                 is SettingType.AddressBarItems -> listOf("URL", "PROTECT", "MENU")
             })
         }

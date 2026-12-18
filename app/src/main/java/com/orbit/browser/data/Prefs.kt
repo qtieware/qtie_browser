@@ -555,6 +555,26 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DESKTOP_GLOBAL, false)
         set(v) = sp.edit { putBoolean(KEY_DESKTOP_GLOBAL, v) }
 
+    /** 외부 앱 링크 동작 (T18): 0 항상 묻기(기본), 1 바로 열기, 2 열지 않기. 사용자가 누른 링크에만 쓴다(조작 없는 이동은 늘 묻는다). */
+    var extLinkMode: Int
+        get() = sp.getInt(KEY_EXT_MODE, 0).coerceIn(0, 2)
+        set(v) = sp.edit { putInt(KEY_EXT_MODE, v.coerceIn(0, 2)) }
+
+    /** 차단한 외부 앱 링크 종류(ExtLinkLog key). */
+    var extLinkBlocked: List<String>
+        get() = sp.getString(KEY_EXT_BLOCKED, "").orEmpty().split('\n').filter { ExtLinkLog.validKey(it) }
+        set(v) = sp.edit { putString(KEY_EXT_BLOCKED, v.filter { ExtLinkLog.validKey(it) }.distinct().take(ExtLinkLog.MAX_ENTRIES * 2).joinToString("\n")) }
+
+    /** 묻지 않고 여는 외부 앱 링크 종류(확인 창의 "다음부터 묻지 않고 열기"). */
+    var extLinkAlways: List<String>
+        get() = sp.getString(KEY_EXT_ALWAYS, "").orEmpty().split('\n').filter { ExtLinkLog.validKey(it) }
+        set(v) = sp.edit { putString(KEY_EXT_ALWAYS, v.filter { ExtLinkLog.validKey(it) }.distinct().take(ExtLinkLog.MAX_ENTRIES * 2).joinToString("\n")) }
+
+    /** 열었던 외부 앱 링크 기록(JSON, ExtLinkLog). 시크릿 탭은 넣지 않는다. 백업하지 않는다(방문 기록에 가깝다). */
+    var extLinkLog: List<ExtLinkLog.Entry>
+        get() = ExtLinkLog.parse(sp.getString(KEY_EXT_LOG, "[]"))
+        set(v) = sp.edit { putString(KEY_EXT_LOG, ExtLinkLog.format(v)) }
+
     /** 팝업 차단 (W31). 켜면 사용자가 누르지 않았는데 열리는 새 창을 막는다(명세 5.24). 기본 켬. */
     var popupBlock: Boolean
         get() = sp.getBoolean(KEY_POPUP_BLOCK, true)
@@ -893,6 +913,10 @@ class Prefs(context: Context) {
         private const val KEY_ADV_WARN_SKIP = "adv_warn_skip"
         private const val KEY_DESKTOP_GLOBAL = "desktop_global"
         private const val KEY_POPUP_BLOCK = "popup_block"
+        private const val KEY_EXT_MODE = "ext_link_mode"
+        private const val KEY_EXT_BLOCKED = "ext_link_blocked"
+        private const val KEY_EXT_ALWAYS = "ext_link_always"
+        private const val KEY_EXT_LOG = "ext_link_log"
         private const val KEY_POPUP_ALLOW = "popup_allow"
         private const val KEY_HTTPS_FIRST = "https_first"
         private const val KEY_DL_ASK = "dl_ask"

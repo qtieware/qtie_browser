@@ -25,6 +25,9 @@ class ShieldSheet(
     /** 페이지 안 이동 새로 불러오기(명세 5.15). null이면 칸을 숨긴다(웹 페이지가 아닐 때). */
     private val spaReload: Boolean? = null,
     private val onToggleSpaReload: (on: Boolean) -> Unit = {},
+    /** 팝업 차단 잠시 끄기 (T19). null이면 칸을 숨긴다(웹 페이지가 아닐 때). */
+    private val popupPause: Boolean? = null,
+    private val onTogglePopupPause: (on: Boolean) -> Unit = {},
     private val onToggleProtection: (active: Boolean) -> Unit
 ) {
 
@@ -98,6 +101,15 @@ class ShieldSheet(
             binding.shieldSpaSwitch.setOnCheckedChangeListener { _, on ->
                 dialog.dismiss()
                 onToggleSpaReload(on)
+            }
+        }
+
+        if (popupPause != null) {
+            binding.shieldPopupRow.visibility = android.view.View.VISIBLE
+            binding.shieldPopupSwitch.isChecked = popupPause
+            binding.shieldPopupSwitch.setOnCheckedChangeListener { _, on ->
+                dialog.dismiss()
+                onTogglePopupPause(on)
             }
         }
 

@@ -13,4 +13,5 @@
 - 기능: `default-features = false` + `embedded-domain-resolver`, `full-regex-handling`, `css-validation`. 기본 기능의 `single-thread`는 엔진을 `Sync`가 아니게 만들어 뺐다(여러 스레드의 `shouldInterceptRequest`가 엔진을 함께 읽음).
 - `panic = "abort"`. JNI 입력 검사로 panic 경로를 막는다.
 - cargo-ndk `-P 29`, `.cargo/config.toml`에서 `-z max-page-size=16384` (16KB 페이지 정렬). ABI는 arm64-v8a, x86_64.
+- 빌드 경로 지우기(T29-5): Gradle `buildNativeAdblock`이 `app/build/cargo-remap.toml`(빌드 때 만듦, 저장소에 넣지 않음)에 `--remap-path-prefix`(cargo home → `/cargo`, `rust/adblock-jni` → `/src`)를 적어 `--config`로 넘긴다. `.so`에 사용자 폴더 경로가 남지 않는다(`grep -c Users` 0). 손으로 빌드할 때도 `./gradlew :app:buildNativeAdblock`을 쓴다(그냥 `cargo ndk`로 빌드하면 경로가 남는다).
 - 호스트 Rust 도구는 `x86_64-pc-windows-gnu` (MSVC 없이 빌드).

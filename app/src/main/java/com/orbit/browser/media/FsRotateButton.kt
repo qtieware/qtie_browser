@@ -18,10 +18,31 @@ import org.json.JSONObject
  *
  * 영상을 가리지 않게 평소에는 숨어 있다가, 전체화면에 들어갈 때와 화면을 건드릴 때 잠깐 보였다 사라진다(플레이어의 조작 단추처럼).
  * 숨어 있는 동안에는 터치를 받지 않는다. 탭 화면과 웹앱 창이 같이 쓴다.
+ *
+ * T14 후속: 화면을 건드린 것이 짧은 탭일 때만 보인다(손을 뗄 때 판단). 좌우 스와이프 탐색·두 손가락 제스처 중에는
+ * 넘어가는 시간만 보여야 하므로 띄우지 않는다. 이미 보이던 버튼은 그대로 둔다.
  */
 class FsRotateButton(private val activity: Activity, private val container: () -> FrameLayout) {
     private var button: ImageButton? = null
     private val hide = Runnable { fade() }
+    private val slop = android.view.ViewConfiguration.get(activity).scaledTouchSlop.toFloat()
+    private var downX = 0f
+    private var downY = 0f
+    private var moved = false
+    private var multi = false
+
+    /** 전체화면일 때 activity의 dispatchTouchEvent에서 모든 터치를 넘긴다. 탭으로 끝나면 [poke]. */
+    fun touch(ev: android.view.MotionEvent) {
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> { downX = ev.rawX; downY = ev.rawY; moved = false; multi = false }
+            android.view.MotionEvent.ACTION_POINTER_DOWN -> multi = true
+            android.view.MotionEvent.ACTION_MOVE -> if (!moved && movedBeyond(ev.rawX - downX, ev.rawY - downY, slop)) moved = true
+            android.view.MotionEvent.ACTION_UP -> {
+                if (!moved && movedBeyond(ev.rawX - downX, ev.rawY - downY, slop)) moved = true
+                if (!moved && !multi) poke()
+            }
+        }
+    }
 
     /** 전체화면 화면(custom view)을 붙인 뒤에 부른다: 그 위에 버튼을 올리고 잠깐 보여 준다. */
     fun attach() {
@@ -97,6 +118,8 @@ class FsRotateButton(private val activity: Activity, private val container: () -
     }
 
     companion object {
+        /** 손가락이 탭 허용 범위(slop) 밖으로 나갔는가. */
+        internal fun movedBeyond(dx: Float, dy: Float, slop: Float): Boolean = dx * dx + dy * dy > slop * slop
         const val SHOW_MS = 3000L
         private const val SIZE_DP = 44
         private const val TOP_DP = 64

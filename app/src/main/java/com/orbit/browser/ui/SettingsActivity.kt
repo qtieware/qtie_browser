@@ -348,6 +348,18 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.https_first_allow),
             if (http.isEmpty()) getString(R.string.popup_allow_none) else http.take(3).joinToString(", ") + if (http.size > 3) " …" else ""
         ) { editHostList(R.string.https_first_allow, prefs.httpAllowText) { prefs.httpAllowText = it } }
+        // 외부 앱 링크 (T18, 명세 5.2)
+        val extModes = listOf(R.string.ext_link_mode_ask, R.string.ext_link_mode_open, R.string.ext_link_mode_never).map { getString(it) }
+        action(getString(R.string.ext_link_mode), extModes[prefs.extLinkMode] + " · " + getString(R.string.ext_link_mode_sum)) {
+            AlertDialog.Builder(this).setTitle(R.string.ext_link_mode)
+                .setSingleChoiceItems(extModes.toTypedArray(), prefs.extLinkMode) { d, w -> prefs.extLinkMode = w; d.dismiss(); build() }
+                .setNegativeButton(android.R.string.cancel, null).show()
+        }
+        val extKeys = extLinkKeys()
+        action(
+            getString(R.string.ext_link_list),
+            if (extKeys.isEmpty()) getString(R.string.ext_link_list_empty) else getString(R.string.ext_link_list_sum, extKeys.size)
+        ) { if (extKeys.isNotEmpty()) editExtLinks() }
         switch(getString(R.string.pref_3p_cookies), null, prefs.blockThirdPartyCookies) {
             prefs.blockThirdPartyCookies = it
         }
@@ -489,6 +501,46 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** 팝업 허용 사이트: 한 줄에 하나씩 적는다. 지우려면 그 줄을 지운다. */
+    /** 열었던 링크 + 차단·항상 열기만 있는 종류(백업에서 가져온 것 등). */
+    private fun extLinkKeys(): List<String> =
+        (prefs.extLinkLog.map { it.key } + prefs.extLinkBlocked + prefs.extLinkAlways).distinct()
+
+    /** 열었던 앱 링크 목록 (T18): 체크하면 차단. 마지막 사용 시각·연 사이트를 보인다. */
+    private fun editExtLinks() {
+        val log = prefs.extLinkLog.associateBy { it.key }
+        val keys = extLinkKeys()
+        val always = prefs.extLinkAlways.toSet()
+        val blocked = prefs.extLinkBlocked.toSet()
+        val checked = keys.map { it in blocked }.toBooleanArray()
+        val labels = keys.map { k ->
+            val name = if (k in always) getString(R.string.ext_link_entry_always, k) else k
+            val e = log[k]
+            if (e == null) name
+            else getString(
+                R.string.ext_link_entry, name,
+                android.text.format.DateUtils.getRelativeTimeSpanString(e.last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS),
+                e.hosts.joinToString(", ").ifEmpty { "-" }
+            )
+        }.toTypedArray<CharSequence>()
+        AlertDialog.Builder(this).setTitle(R.string.ext_link_list_title)
+            .setMultiChoiceItems(labels, checked) { _, i, v -> checked[i] = v }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val nowBlocked = keys.filterIndexed { i, _ -> checked[i] }
+                prefs.extLinkBlocked = prefs.extLinkBlocked.filter { it !in keys } + nowBlocked
+                // 차단한 종류는 "항상 열기"에서 뺀다
+                prefs.extLinkAlways = prefs.extLinkAlways.filter { it !in nowBlocked }
+                build()
+            }
+            .setNeutralButton(R.string.ext_link_list_clear) { _, _ ->
+                // 기록과 "항상 열기"만 지운다. 차단은 남긴다(체크를 풀어 허용)
+                prefs.extLinkLog = emptyList()
+                prefs.extLinkAlways = emptyList()
+                build()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun editPopupAllow() = editHostList(R.string.popup_allow_list, prefs.popupAllowText) { prefs.popupAllowText = it }
 
     /** 사이트 목록 편집 창: 한 줄에 하나. */

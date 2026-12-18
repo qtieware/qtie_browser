@@ -41,6 +41,37 @@ class Tab(val id: Long, val incognito: Boolean) {
     @Volatile
     var popupOpenerUrl: String = ""
 
+    /** 광고 팝업 규칙을 잠시 끈 사이트 (T19). 이 탭이 그 사이트에 있는 동안만 쓴다. 저장하지 않는다. */
+    @Volatile
+    var popupPauseSite: String? = null
+
+    /** 사용자 조작 없는 새 창 차단(W31)도 같이 끔 (방패 메뉴의 "팝업 차단 잠시 끄기"). */
+    @Volatile
+    var popupPauseAll: Boolean = false
+
+    /** 연 탭이 잠시 허용 중일 때 만든 새 창: 첫 요청에서 광고 팝업 규칙을 보지 않는다. */
+    @Volatile
+    var popupSkipAdRule: Boolean = false
+
+    /** 지금 페이지의 사이트에서 팝업 규칙을 잠시 끈다. [all]이면 조작 없는 새 창도 연다. */
+    fun pausePopups(all: Boolean) {
+        val site = PopupPause.siteOf(pageUrl)
+        popupPauseSite = site
+        popupPauseAll = all && site != null
+    }
+
+    fun resumePopups() { popupPauseSite = null; popupPauseAll = false }
+
+    /** 잠시 허용이 아직 유효한가. 다른 사이트로 갔으면 여기서 끝낸다. */
+    fun popupPauseActive(): Boolean {
+        val s = popupPauseSite ?: return false
+        if (PopupPause.matches(s, pageUrl)) return true
+        resumePopups()
+        return false
+    }
+
+    val popupPauseAllActive: Boolean get() = popupPauseActive() && popupPauseAll
+
     /** 아직 아무 페이지도 열지 못한 새 창 탭인가 (다운로드·외부 앱으로 끝났으면 닫는다). */
     val isBlankPopup: Boolean get() = opener != null && pageUrl.isEmpty() && !isHome
 

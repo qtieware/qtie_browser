@@ -35,6 +35,7 @@ import kotlin.math.max
 import com.orbit.browser.R
 import com.orbit.browser.adblock.AdblockService
 import com.orbit.browser.browser.OrbitChromeClient
+import com.orbit.browser.browser.PopupPause
 import com.orbit.browser.browser.DownloadPolicy
 import com.orbit.browser.browser.download.Downloads
 import com.orbit.browser.browser.download.PageDownloads
@@ -178,7 +179,13 @@ class MainActivity : AppCompatActivity(),
                 "ok"
             }
             "update" -> { adblock.refresh { ok -> log("done=$ok") }; null }
-            "blocks" -> "${adblock.engine.isValid()} " + adblock.engine.blocks(v, "https://example.com/", "script", "GET")
+            "blocks" -> {
+                // "형식|주소|페이지"도 받는다 (T19: popup 규칙 확인)
+                val p = v.split('|')
+                if (p.size >= 3 && p[0] == "newwindow") "${adblock.popupEngine.isValid()} " + adblock.popupBlocks(p[1], p[2]) + " rules=" + adblock.popupRuleCount
+                else if (p.size >= 3) "${adblock.engine.isValid()} " + adblock.engine.blocks(p[1], p[2], p[0], "GET")
+                else "${adblock.engine.isValid()} " + adblock.engine.blocks(v, "https://example.com/", "script", "GET")
+            }
             "webapp" -> {
                 startActivity(Intent(this, WebappActivity::class.java).putExtra(WebappActivity.EXTRA_URL, v)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
@@ -815,6 +822,9 @@ class MainActivity : AppCompatActivity(),
                 )
                 if (::bars.isInitialized) bars.onImeVisible(ime.bottom > 0, ime.bottom)
                 imeShown = ime.bottom > 0
+                // T15: 바·키보드 몫은 위 padding으로 이미 비웠다. 아래(WebView)로 그대로 넘기면 새 WebView(M13x 이후)가
+                // 같은 값을 env(safe-area-inset-bottom)로 페이지에 알려, YouTube 하단 탭처럼 그 값을 쓰는 페이지에 같은 높이의 빈 띠가 한 번 더 생긴다(3버튼 내비에서 뚜렷).
+                return@setOnApplyWindowInsetsListener WindowInsetsCompat.CONSUMED
             }
             insets
         }
@@ -1362,6 +1372,12 @@ class MainActivity : AppCompatActivity(),
             diagnostics = shieldDiagnostics(tab),
             blockedList = tab.recentBlocked.toList(),
             spaReload = if (host.isNotEmpty() && UrlUtils.isHttp(tab.displayUrl())) host in prefs.spaReloadHosts() else null,
+            // 팝업 차단 잠시 끄기 (T19): 이 탭이 이 사이트에 있는 동안 광고 팝업 규칙과 조작 없는 새 창 차단을 끈다
+            popupPause = if (PopupPause.siteOf(tab.pageUrl) != null) tab.popupPauseAllActive else null,
+            onTogglePopupPause = { on ->
+                if (on) tab.pausePopups(all = true) else tab.resumePopups()
+                toast(if (on) getString(R.string.popup_paused_site, tab.popupPauseSite.orEmpty()) else getString(R.string.popup_pause_ended))
+            },
             onToggleSpaReload = { on ->
                 prefs.setSpaReload(host, on)
                 tabs.tabs.forEach { t -> t.webView?.let { com.orbit.browser.browser.SpaReload.apply(it, prefs) } }
@@ -1869,8 +1885,8 @@ class MainActivity : AppCompatActivity(),
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         val a = ev.actionMasked
-        // 전체화면 영상: 화면을 건드리면 회전 버튼을 잠깐 보인다 (W33)
-        if (a == android.view.MotionEvent.ACTION_DOWN && customView != null) fsRotate.poke()
+        // 전체화면 영상: 화면을 탭하면 회전 버튼을 잠깐 보인다 (W33). 스와이프·두 손가락 제스처에서는 띄우지 않는다 (T14)
+        if (customView != null) fsRotate.touch(ev)
         val enabled = a == android.view.MotionEvent.ACTION_DOWN && tapDragEnabled(ev)
         if (enabled) {
             // 첫 탭이 링크·입력칸·전화번호 위였으면 이번 흐름은 제스처가 아니다.
@@ -2389,12 +2405,15 @@ class MainActivity : AppCompatActivity(),
     /** 외부 앱 링크는 웹앱 창과 같은 경로([ExternalLinks])를 쓴다 (W20-8). */
     private val external by lazy { ExternalLinks(this) { load(it) } }
 
-    override fun onExternalIntent(uri: Uri): Boolean = external.open(uri)
+    override fun onExternalIntent(uri: Uri): Boolean {
+        val t = tabs.current
+        return external.open(uri, t?.pageUrl.orEmpty(), t?.incognito ?: false)
+    }
 
     override fun onExternalIntentWithoutGesture(tab: Tab, uri: Uri): Boolean {
         // 앞에 보이는 탭이 아니면 묻지도 열지도 않는다 (뒤 탭·복구 중인 탭이 앱을 띄우지 않게).
         if (tab !== tabs.current || !foreground || isFinishing || external.prompting) return true
-        external.ask(tab.pageUrl, uri)
+        external.ask(tab.pageUrl, uri, tab.incognito)
         return true
     }
 
@@ -2470,8 +2489,9 @@ class MainActivity : AppCompatActivity(),
         if (url.isNullOrEmpty()) return false
         val src = tabs.current?.pageUrl.orEmpty()
         val page = if (UrlUtils.isHttp(src)) src else "https://local.invalid/"
-        if (prefs.adBlockEnabled && adblock.engine.blocks(url, page, "popup")) {
-            Toast.makeText(this, R.string.popup_blocked, Toast.LENGTH_SHORT).show()
+        val cur = tabs.current
+        if (prefs.adBlockEnabled && cur?.popupPauseActive() != true && adblock.popupBlocks(url, page)) {
+            showAdPopupBar(cur, url)
             return true
         }
         // Aynı gerekçe onNewIntent'teki gibi: odak yeni sekmeye geçmeden önce
@@ -2655,16 +2675,63 @@ class MainActivity : AppCompatActivity(),
         if (tab.isBlankPopup) closeBlankPopup(tab)
     }
 
-    override fun onPopupAdBlocked(tab: Tab) {
-        Toast.makeText(this, R.string.popup_blocked, Toast.LENGTH_SHORT).show()
+    override fun onPopupAdBlocked(tab: Tab, url: String) {
+        val src = tab.opener
+        val incognito = tab.incognito
         closeBlankPopup(tab)
+        showAdPopupBar(src, url, incognito)
+    }
+
+    /**
+     * 광고 팝업 규칙으로 막은 새 창 (T19, 명세 5.24): 알림 줄에 "한 번 열기"(이 창만 새 탭으로)와
+     * "이 사이트에서 잠시 허용"(연 탭이 같은 사이트에 있는 동안 광고 팝업 규칙을 보지 않음)을 둔다.
+     */
+    private fun showAdPopupBar(src: Tab?, url: String, incognito: Boolean = src?.incognito == true) {
+        if (isFinishing || !UrlUtils.isHttp(url)) return
+        val bar = com.google.android.material.snackbar.Snackbar.make(
+            binding.root, getString(R.string.popup_ad_blocked_from, UrlUtils.host(url).ifEmpty { url.take(60) }), 8000
+        )
+        val open = fun() {
+            if (isFinishing) return
+            val ok = checkedUrl(url, com.orbit.browser.util.UrlPolicy.Source.LINK) ?: return
+            val from = src?.takeIf { it in tabs.tabs }
+            val t = tabs.newTab(ok, incognito, select = true, parent = from)
+            if (from != null) { t.opener = from; t.popupOpenerUrl = from.pageUrl }
+            refreshChromeNow()
+        }
+        bar.setAction(R.string.popup_open_once) { open() }
+        // 버튼이 둘이라 글이 좁다: 줄임표 대신 세 줄까지
+        bar.view.findViewById<android.widget.TextView>(com.google.android.material.R.id.snackbar_text)?.maxLines = 3
+        if (src != null && PopupPause.siteOf(src.pageUrl) != null) {
+            addBarButton(bar, R.string.popup_pause_site) {
+                if (src in tabs.tabs) src.pausePopups(all = false)
+                bar.dismiss()
+                toast(getString(R.string.popup_paused_site, PopupPause.siteOf(src.pageUrl).orEmpty()))
+                open()
+            }
+        }
+        bar.show()
+    }
+
+    /** 알림 줄의 기본 버튼 왼쪽에 버튼을 하나 더 넣는다. */
+    private fun addBarButton(bar: com.google.android.material.snackbar.Snackbar, textRes: Int, onClick: () -> Unit) {
+        val actionBtn = bar.view.findViewById<android.widget.Button>(com.google.android.material.R.id.snackbar_action) ?: return
+        val row = actionBtn.parent as? android.widget.LinearLayout ?: return
+        val b = com.google.android.material.button.MaterialButton(
+            actionBtn.context, null, com.google.android.material.R.attr.snackbarButtonStyle
+        ).apply {
+            setText(textRes)
+            setTextColor(actionBtn.textColors)
+            setOnClickListener { onClick() }
+        }
+        row.addView(b, row.indexOfChild(actionBtn))
     }
 
     /** 사용자 입력 없이 열려던 새 창: 열지 않고 알린다. "열기"를 누르면 그 주소를 새 탭으로 연다. */
     override fun onPopupBlocked(tab: Tab, url: String) {
         if (isFinishing || tab !== tabs.current || !UrlUtils.isHttp(url)) return
         val page = tab.pageUrl.takeIf { UrlUtils.isHttp(it) } ?: "https://local.invalid/"
-        if (prefs.adBlockEnabled && adblock.engine.blocks(url, page, "popup")) return
+        if (prefs.adBlockEnabled && !tab.popupPauseActive() && adblock.popupBlocks(url, page)) return
         val bar = com.google.android.material.snackbar.Snackbar.make(
             binding.root, getString(R.string.popup_blocked_from, UrlUtils.host(url).ifEmpty { url.take(60) }), 8000
         )
@@ -2679,22 +2746,11 @@ class MainActivity : AppCompatActivity(),
         bar.setAction(R.string.popup_open) { open() }
         // "이 사이트 허용" (W31): 연 쪽 사이트를 허용 목록에 넣고 막힌 창을 연다. 시크릿 탭에서는 보이지 않는다(방문 흔적이 설정에 남는다).
         val site = com.orbit.browser.protect.ProtectHosts.normalize(UrlUtils.host(tab.pageUrl))
-        val actionBtn = bar.view.findViewById<android.widget.Button>(com.google.android.material.R.id.snackbar_action)
-        val row = actionBtn?.parent as? android.widget.LinearLayout
-        if (site != null && !tab.incognito && row != null) {
-            val allow = com.google.android.material.button.MaterialButton(
-                actionBtn.context, null, com.google.android.material.R.attr.snackbarButtonStyle
-            ).apply {
-                setText(R.string.popup_allow_site)
-                setTextColor(actionBtn.textColors)
-                setOnClickListener {
-                    prefs.popupAllow = (prefs.popupAllow + site).distinct()
-                    bar.dismiss()
-                    toast(getString(R.string.popup_allowed_site, site))
-                    open()
-                }
-            }
-            row.addView(allow, row.indexOfChild(actionBtn))
+        if (site != null && !tab.incognito) addBarButton(bar, R.string.popup_allow_site) {
+            prefs.popupAllow = (prefs.popupAllow + site).distinct()
+            bar.dismiss()
+            toast(getString(R.string.popup_allowed_site, site))
+            open()
         }
         bar.show()
     }

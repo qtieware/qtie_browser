@@ -280,12 +280,13 @@ class WebappActivity : ComponentActivity(), OrbitWebViewClient.Callbacks, OrbitC
     override fun onPageStarted(tab: Tab) = Unit
     override fun onPageFinished(tab: Tab) = Unit
     override fun onBlockedCountChanged(tab: Tab) = Unit
-    override fun onExternalIntent(uri: Uri): Boolean = external.open(uri)
+    override fun onExternalIntent(uri: Uri): Boolean =
+        if (::tab.isInitialized) external.open(uri, tab.pageUrl, tab.incognito) else true
 
     override fun onExternalIntentWithoutGesture(tab: Tab, uri: Uri): Boolean {
         // 앞에 보이지 않으면 묻지도 열지도 않는다
         if (isFinishing || external.prompting || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return true
-        external.ask(tab.pageUrl, uri)
+        external.ask(tab.pageUrl, uri, tab.incognito)
         return true
     }
 
@@ -319,8 +320,8 @@ class WebappActivity : ComponentActivity(), OrbitWebViewClient.Callbacks, OrbitC
 
     override fun onNewWindow(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
-        if (adblockEnabled && adblock.engine.blocks(url, web.url.orEmpty(), "popup")) {
-            Toast.makeText(this, R.string.popup_blocked, Toast.LENGTH_SHORT).show()
+        if (adblockEnabled && !(::tab.isInitialized && tab.popupPauseActive()) && adblock.popupBlocks(url, web.url.orEmpty())) {
+            showAdPopupBar(url)
             return true
         }
         if (UrlUtils.isHttp(url)) {
@@ -328,6 +329,29 @@ class WebappActivity : ComponentActivity(), OrbitWebViewClient.Callbacks, OrbitC
             return true
         }
         return false
+    }
+
+    /** 광고 팝업 규칙으로 막은 새 창 (T19): "한 번 열기"·"이 사이트에서 잠시 허용". 웹앱 창은 같은 창에서 연다. */
+    private fun showAdPopupBar(url: String) {
+        if (isFinishing || !UrlUtils.isHttp(url)) return
+        val bar = com.google.android.material.snackbar.Snackbar.make(
+            rootView, getString(R.string.popup_ad_blocked_from, UrlUtils.host(url).ifEmpty { url.take(60) }), 8000
+        )
+        val open = fun() { if (::web.isInitialized && !rendererGone) web.loadUrl(url) }
+        bar.setAction(R.string.popup_open_once) { open() }
+        bar.view.findViewById<android.widget.TextView>(com.google.android.material.R.id.snackbar_text)?.maxLines = 3
+        val actionBtn = bar.view.findViewById<android.widget.Button>(com.google.android.material.R.id.snackbar_action)
+        val row = actionBtn?.parent as? android.widget.LinearLayout
+        if (::tab.isInitialized && com.orbit.browser.browser.PopupPause.siteOf(tab.pageUrl) != null && row != null) {
+            row.addView(com.google.android.material.button.MaterialButton(
+                actionBtn.context, null, com.google.android.material.R.attr.snackbarButtonStyle
+            ).apply {
+                setText(R.string.popup_pause_site)
+                setTextColor(actionBtn.textColors)
+                setOnClickListener { tab.pausePopups(all = false); bar.dismiss(); open() }
+            }, row.indexOfChild(actionBtn))
+        }
+        bar.show()
     }
 
     override fun onCreateNewTab(): Tab? = null
@@ -356,8 +380,8 @@ class WebappActivity : ComponentActivity(), OrbitWebViewClient.Callbacks, OrbitC
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        // 전체화면 영상: 화면을 건드리면 회전 버튼을 잠깐 보인다 (W33)
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && customView != null) fsRotate.poke()
+        // 전체화면 영상: 화면을 탭하면 회전 버튼을 잠깐 보인다 (W33). 스와이프·두 손가락 제스처에서는 띄우지 않는다 (T14)
+        if (customView != null) fsRotate.touch(ev)
         return super.dispatchTouchEvent(ev)
     }
 

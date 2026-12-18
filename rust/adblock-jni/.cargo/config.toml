@@ -1,4 +1,7 @@
 # Android 15+ 16KB 페이지 기기 대응: ELF LOAD 구간을 16KB로 정렬한다 (명세 10.6).
+# 빌드 경로 지우기(T29-5): --remap-path-prefix(cargo home → /cargo, 이 폴더 → /src)는 app/build.gradle.kts의
+# buildNativeAdblock이 --config로 이 배열에 덧붙인다. 이 파일은 환경 변수를 펼치지 못해 절대 경로(사용자 이름)를 적지 않는다.
+# 손으로 빌드할 때도 그 작업을 쓴다: ./gradlew :app:buildNativeAdblock
 [target.aarch64-linux-android]
 rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
 

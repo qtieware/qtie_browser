@@ -151,7 +151,6 @@
     <string name="shield_protection_disabled">보호 꺼짐</string>
     <string name="shield_toggle_label">광고 및 추적기 차단</string>
     <string name="shield_toggle_sub_active">이 사이트의 광고, 추적기, 팝업 스크립트를 차단합니다</string>
-    <string name="popup_blocked">광고 팝업을 차단했습니다</string>
     <string name="shield_toggle_sub_disabled">이 사이트의 차단이 꺼져 있습니다</string>
     <string name="shield_blocked_page">이 페이지에서 차단</string>
     <string name="shield_blocked_total">전체 차단</string>
@@ -377,6 +376,30 @@
     <string name="set_language_en">English</string>
     <string name="external_open_prompt">이 페이지(%1$s)가 다른 앱(%2$s)을 열려고 합니다.</string>
     <string name="external_open">열기</string>
+    <string name="popup_ad_blocked_from">광고 팝업을 차단했어요 (%1$s)</string>
+    <string name="popup_open_once">한 번 열기</string>
+    <string name="popup_pause_site">이 사이트에서 잠시 허용</string>
+    <string name="popup_paused_site">%1$s에서 나가거나 탭을 닫을 때까지 팝업을 허용합니다</string>
+    <string name="popup_pause_ended">팝업 차단을 다시 켰습니다</string>
+    <string name="popup_pause_title">팝업 차단 잠시 끄기</string>
+    <string name="popup_pause_sum">이 탭이 이 사이트에 있는 동안</string>
+    <string name="ext_link_blocked">차단한 앱 링크(%1$s)입니다</string>
+    <string name="ext_link_off">설정에서 외부 앱 링크를 열지 않도록 했습니다</string>
+    <string name="ext_link_always">항상 열기</string>
+    <string name="ext_link_no_app">이 링크를 여는 앱이 설치되어 있지 않습니다.</string>
+    <string name="ext_link_store">Play 스토어에서 보기</string>
+    <string name="ext_link_mode">외부 앱 링크 동작</string>
+    <string name="ext_link_mode_ask">항상 묻기</string>
+    <string name="ext_link_mode_open">바로 열기</string>
+    <string name="ext_link_mode_never">열지 않기</string>
+    <string name="ext_link_mode_sum">페이지가 스스로 여는 링크는 묻습니다(열지 않기면 열지 않음)</string>
+    <string name="ext_link_list">열었던 앱 링크</string>
+    <string name="ext_link_list_sum">%1$d개 · 눌러서 차단·허용</string>
+    <string name="ext_link_list_empty">아직 없음</string>
+    <string name="ext_link_list_title">체크한 링크는 차단합니다</string>
+    <string name="ext_link_list_clear">목록 지우기</string>
+    <string name="ext_link_entry">%1$s · %2$s\n%3$s</string>
+    <string name="ext_link_entry_always">%1$s (묻지 않고 열기)</string>
     <string name="bar_cmd_dark_web">웹 다크 모드</string>
     <string name="home_frequent_header">자주 가는 사이트</string>
     <string name="bookmark_moved_into">\"%1$s\"(으)로 옮겼습니다</string>
@@ -434,6 +457,8 @@
     <string name="about_info_license">라이선스</string>
     <string name="about_license_value">GPL-3.0 (Orbit Browser에서 온 부분은 MPL 2.0)</string>
     <string name="about_info_contact">문의</string>
+    <string name="about_info_privacy">개인정보 처리방침</string>
+    <string name="about_privacy_url">https://cihkill3.github.io/qtie_browser/privacy/</string>
     <!-- W30 고급 설정 -->
     <string name="adv_title">고급 설정</string>
     <string name="adv_entry_sum">성능·필터·영상·데이터 절약·진단</string>

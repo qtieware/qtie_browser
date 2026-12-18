@@ -143,6 +143,19 @@ val cargoNdkAvailable = providers.environmentVariable("PATH").orElse("").map { p
 
 val canBuildNative = cargoNdkAvailable && rustDir.isDirectory
 
+// T29-5: .so에 빌드한 컴퓨터의 절대 경로(사용자 폴더 아래 cargo registry)가 남지 않게 --remap-path-prefix로 바꾼다.
+// cargo 설정 파일은 환경 변수를 펼치지 못하므로 경로는 여기서 구해 build/ 아래의 설정 파일에 적고 --config <파일>로 넘긴다
+// (저장소의 파일에 사용자 이름을 적지 않는다. 인자로 바로 넘기면 Windows에서 공백·따옴표가 깨진다).
+// 그 rustflags 배열은 .cargo/config.toml의 배열(16KB 정렬)과 합쳐진다.
+val nativeRemapFile = layout.buildDirectory.file("cargo-remap.toml").get().asFile
+val nativeRemapToml: String = run {
+    val cargoHome = File(providers.environmentVariable("CARGO_HOME").orNull?.takeIf { it.isNotBlank() } ?: File(System.getProperty("user.home"), ".cargo").path).absolutePath
+    fun toml(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    val flags = listOf("--remap-path-prefix=$cargoHome=/cargo", "--remap-path-prefix=${rustDir.absolutePath}=/src")
+        .joinToString(", ", "[", "]") { toml(it) }
+    listOf("aarch64-linux-android", "x86_64-linux-android").joinToString("") { "[target.$it]\nrustflags = $flags\n" }
+}
+
 val buildNativeAdblock = tasks.register<Exec>("buildNativeAdblock") {
     group = "build"
     description = "adblock-jni kütüphanesini Android ABI'leri için derler"
@@ -155,6 +168,7 @@ val buildNativeAdblock = tasks.register<Exec>("buildNativeAdblock") {
             add("-P"); add("29")
             add("-o"); add(jniLibsDir.asFile.absolutePath)
             add("build"); add("--release")
+            add("--config"); add(nativeRemapFile.absolutePath)
         }
     )
     enabled = canBuildNative
@@ -164,6 +178,14 @@ val buildNativeAdblock = tasks.register<Exec>("buildNativeAdblock") {
     inputs.file(rustDir.resolve("Cargo.lock"))
     inputs.dir(rustDir.resolve("vendor"))
     outputs.dir(jniLibsDir)
+    inputs.property("remap", nativeRemapToml)
+    // 스크립트 변수를 닫아 두면 configuration cache가 깨진다: 지역 값으로 옮겨 쓴다
+    val remapFile = nativeRemapFile
+    val remapToml = nativeRemapToml
+    doFirst {
+        remapFile.parentFile.mkdirs()
+        remapFile.writeText(remapToml)
+    }
 }
 
 tasks.named("preBuild") { dependsOn(buildNativeAdblock) }

@@ -127,6 +127,10 @@ class PrefsBackupPort(context: Context, private val prefs: Prefs) : BackupSettin
             S("httpsFirst", { it.httpsFirst }, { p, v -> (v as? Boolean)?.let { p.httpsFirst = it } }),
             S("dlAsk", { it.dlAsk }, { p, v -> (v as? Boolean)?.let { p.dlAsk = it } }),
             S("popupBlock", { it.popupBlock }, { p, v -> (v as? Boolean)?.let { p.popupBlock = it } }),
+            // T18
+            S("extLinkMode", { it.extLinkMode }, { p, v -> (v as? Number)?.let { p.extLinkMode = it.toInt() } }),
+            S("extLinkBlocked", { it.extLinkBlocked }, { p, v -> strings(v)?.let { p.extLinkBlocked = it } }),
+            S("extLinkAlways", { it.extLinkAlways }, { p, v -> strings(v)?.let { p.extLinkAlways = it } }),
             S("pieActions", { it.pieActions }, { p, v -> strings(v)?.takeIf { it.isNotEmpty() }?.let { p.pieActions = it } }),
             S("gestures", { it.gestures }, { p, v -> (v as? Boolean)?.let { p.gestures = it } }),
             S(BackupSettings.GESTURE_MAP, { it.gestureMap }, { p, v -> gestureMap(v)?.takeIf { it.isNotEmpty() }?.let { p.gestureMap = it } }),

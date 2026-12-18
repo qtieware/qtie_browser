@@ -70,7 +70,7 @@ class OrbitChromeClient(
     ): Boolean {
         if (resultMsg?.obj !is WebView.WebViewTransport) return false
         val ow = view as? OrbitWebView
-        val allowed = host.popupAllowedFor(tab) || PopupPolicy.allow(
+        val allowed = host.popupAllowedFor(tab) || tab.popupPauseAllActive || PopupPolicy.allow(
             isUserGesture, android.os.SystemClock.uptimeMillis(), ow?.lastUserInputAt ?: 0L, ow?.popupInputUsed ?: -1L
         )
         if (com.orbit.browser.BuildConfig.DEBUG) android.util.Log.i("OrbitPopup", "createWindow gesture=$isUserGesture allowed=$allowed")
@@ -85,6 +85,7 @@ class OrbitChromeClient(
         if (web == null) { host.onCloseTab(newTab); return false }
         newTab.popupOpenerUrl = tab.pageUrl
         newTab.popupPending = true
+        newTab.popupSkipAdRule = tab.popupPauseActive()
         (resultMsg.obj as WebView.WebViewTransport).webView = web
         resultMsg.sendToTarget()
         host.onNewTabReady(newTab)

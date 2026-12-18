@@ -99,10 +99,12 @@ object VideoSeek {
         }
     } catch (_: Throwable) { null }
 
-    /** "+0:37" / "−1:02:05". 0.5초 미만은 취소. */
-    fun formatDelta(d: Double): String {
-        if (kotlin.math.abs(d) < 0.5) return ""
-        return (if (d > 0) "+" else "−") + formatTime(kotlin.math.abs(d))
+    /** 넘기는 시간: 1분 미만은 "+15초"([secs]), 그 이상은 "-1:30" / "+1:02:05" (T14). 0.5초 미만은 ""(취소). */
+    fun formatDelta(d: Double, secs: (Long) -> String = { it.toString() + "s" }): String {
+        val a = kotlin.math.abs(d)
+        if (a < 0.5) return ""
+        val r = kotlin.math.round(a).toLong()
+        return (if (d > 0) "+" else "-") + if (r < 60) secs(r) else formatTime(a)
     }
 
     /** "1.5x", "0.25x", "2x". */
@@ -120,10 +122,14 @@ object VideoSeek {
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
     }
 
-    /** 표시 글자: "+0:37 (12:05 / 45:10)" 꼴(형식은 [format]), 빠른 구간이면 끝에 " »". 취소 구간은 [cancel]. */
-    fun seekText(u: Ui, cancel: String, format: (String, String, String) -> String): String {
-        val delta = formatDelta(u.delta).ifEmpty { cancel }
-        return format(delta, formatTime(u.target), formatTime(u.duration)) + if (u.fast) " »" else ""
+    /**
+     * 표시 글자 (T14): 넘기는 시간 · 넘어간 위치 · 전체 길이 = "+15초  3:42 / 10:34". 길이를 모르면(실시간)
+     * [noDur]로 "+15초  3:42". 빠른 구간이면 끝에 " »". 취소 구간은 [cancel].
+     */
+    fun seekText(u: Ui, cancel: String, secs: (Long) -> String, format: (String, String, String) -> String, noDur: (String, String) -> String): String {
+        val delta = formatDelta(u.delta, secs).ifEmpty { cancel }
+        val known = u.duration > 0 && u.duration.isFinite()
+        return (if (known) format(delta, formatTime(u.target), formatTime(u.duration)) else noDur(delta, formatTime(u.target))) + if (u.fast) " »" else ""
     }
 
     internal fun script(sens: Float, exclude: List<String>, seek: Boolean = true, rate: Boolean = true,
@@ -186,7 +192,7 @@ object VideoSeek {
   }
   // 손가락 속도 v(px/s)별 배율 g(초/px): v1 이하 gMin, v2 이상 gMax, 사이는 smoothstep. SeekCurve.kt와 같은 식.
   function gainOf(v, gm){ var t = Math.min(1, Math.max(0, (v - V1) / (V2 - V1))); return GMIN + t * t * (3 - 2 * t) * (Math.max(GMIN, gm) - GMIN); }
-  // ---- 두 손가락 확대·화면 이동 (명세 5.27, W35). 전체화면 영상만, 배율 1 ~ ZMAX. VideoZoom.kt와 같은 식.
+  // ---- 두 손가락 확대·화면 이동 (명세 5.27, W35). 전체화면 영상만, 배율 1 ~ ZMAX(VideoZoom.MAX).
   // 방식 둘: 영상 요소 자체가 전체화면이면(브라우저 기본 컨트롤) 그림만 잘라 키우고(object-view-box) 컨트롤은 그대로 둔다.
   // 그 밖(사이트 플레이어의 상자가 전체화면)은 영상 요소를 키워 옮긴다(scale·translate — 사이트의 transform은 건드리지 않는다).
   var zv = null;
@@ -402,6 +408,18 @@ object VideoSeek {
     // 움직이지 않은 짧은 두 손가락 탭 = 1배속으로(확대 배율은 그대로 둔다).
     else if (!q.moved && Date.now() - q.t0 < 500) { setRate(q.v, 1); post({ t: 'rate', r: 1 }); post({ t: 'rateEnd' }); }
   }
+  // T14: 탐색을 적용하면 사이트 플레이어가 seeking·waiting을 보고 자기 컨트롤을 띄운다(YouTube: 손을 뗀 뒤 재생바·버튼이 나옴).
+  // 우리가 옮긴 영상의 이 두 이벤트만 잠깐(재생이 다시 시작될 때까지, 길어야 QUIET_MS) 페이지에 알리지 않는다.
+  // 둘 중 하나만 막으면 다른 쪽으로 컨트롤이 나온다. 재생 상태·시간 갱신(seeked·timeupdate·playing)은 그대로 간다.
+  var QUIET_MS = 3000;
+  function quiet(v){
+    var f = function(e){ if (e.target === v) e.stopImmediatePropagation(); };
+    var done = function(){ removeEventListener('seeking', f, true); removeEventListener('waiting', f, true); v.removeEventListener('playing', p, true); clearTimeout(tm); };
+    var p = function(){ setTimeout(done, 100); };
+    addEventListener('seeking', f, true); addEventListener('waiting', f, true);
+    v.addEventListener('playing', p, true);
+    var tm = setTimeout(done, QUIET_MS);
+  }
   function end(e, apply){
     if (r) { endRate(e); return; }
     if (!s) return;
@@ -409,7 +427,7 @@ object VideoSeek {
     if (st.blocked) { stop(e); return; }
     if (!st.on) return;
     stop(e);
-    if (apply && Math.abs(st.at - st.t0) >= 0.5) { try { st.v.currentTime = st.at; } catch (x) {} }
+    if (apply && Math.abs(st.at - st.t0) >= 0.5) { quiet(st.v); try { st.v.currentTime = st.at; } catch (x) {} }
     post({ t: 'end' });
   }
   addEventListener('touchend', function(e){ if (e.isTrusted) end(e, true); }, { capture: true, passive: false });

@@ -159,7 +159,6 @@
     <string name="shield_protection_disabled">Protection Disabled</string>
     <string name="shield_toggle_label">Ads &amp; Tracker Blocking</string>
     <string name="shield_toggle_sub_active">Blocking ads, trackers, and popup scripts on this site</string>
-    <string name="popup_blocked">Advertising popup blocked</string>
     <string name="shield_toggle_sub_disabled">Blocking turned off for this site</string>
     <string name="shield_blocked_page">Blocked on this Page</string>
     <string name="shield_blocked_total">Total Blocked</string>
@@ -207,6 +206,30 @@
     <string name="ssl_error_old_android">This Android version\'s certificate store may be out of date.</string>
     <string name="external_open_prompt">This page (%1$s) wants to open another app (%2$s).</string>
     <string name="external_open">Open</string>
+    <string name="popup_ad_blocked_from">Blocked ad popup (%1$s)</string>
+    <string name="popup_open_once">Open once</string>
+    <string name="popup_pause_site">Allow on this site for now</string>
+    <string name="popup_paused_site">Popups allowed on %1$s until you leave the site or close the tab</string>
+    <string name="popup_pause_ended">Popup blocking is back on</string>
+    <string name="popup_pause_title">Pause popup blocking</string>
+    <string name="popup_pause_sum">This tab, while it stays on this site</string>
+    <string name="ext_link_blocked">Blocked app link (%1$s)</string>
+    <string name="ext_link_off">Opening other apps from links is turned off in settings</string>
+    <string name="ext_link_always">Always open</string>
+    <string name="ext_link_no_app">The app for this link is not installed.</string>
+    <string name="ext_link_store">View in Play Store</string>
+    <string name="ext_link_mode">App links</string>
+    <string name="ext_link_mode_ask">Always ask</string>
+    <string name="ext_link_mode_open">Open right away</string>
+    <string name="ext_link_mode_never">Don\'t open</string>
+    <string name="ext_link_mode_sum">Links a page opens by itself are asked about (not opened when set to Don\'t open)</string>
+    <string name="ext_link_list">Opened app links</string>
+    <string name="ext_link_list_sum">%1$d · tap to block or allow</string>
+    <string name="ext_link_list_empty">None yet</string>
+    <string name="ext_link_list_title">Checked links are blocked</string>
+    <string name="ext_link_list_clear">Clear list</string>
+    <string name="ext_link_entry">%1$s · %2$s\n%3$s</string>
+    <string name="ext_link_entry_always">%1$s (opens without asking)</string>
     <string name="url_rejected">This address can\'t be opened in the browser</string>
     <string name="incognito_unavailable">This device\'s WebView can\'t keep private tabs separate from normal tabs, so a private tab can\'t be opened.</string>
     <string name="settings_need_reload">Reload open pages to fully apply the JavaScript setting</string>
@@ -264,6 +287,8 @@
     <string name="about_license_value">GPL-3.0 (parts from Orbit Browser: MPL 2.0)</string>
     <string name="about_info_contact">Contact</string>
     <string name="about_contact_url" translatable="false">https://github.com/cihkill3/qtie_browser/issues</string>
+    <string name="about_info_privacy">Privacy policy</string>
+    <string name="about_privacy_url">https://cihkill3.github.io/qtie_browser/privacy/en/</string>
     <!-- W30 고급 설정 -->
     <string name="adv_title">Advanced settings</string>
     <string name="adv_entry_sum">Performance, filters, video, data saving, diagnostics</string>

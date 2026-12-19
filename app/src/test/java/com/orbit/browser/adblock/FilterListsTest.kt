@@ -31,7 +31,7 @@ class FilterListsTest {
         val q = FilterLists.byId("qtie-mobile-extra")!!
         assertFalse(q.defaultOn)
         assertEquals("APP_APPROVED", q.trust)
-        assertEquals("https://raw.githubusercontent.com/cihkill3/qtie-filters/main/mobile-extra.txt", q.url)
+        assertEquals("https://raw.githubusercontent.com/qtieware/qtie-filters/main/mobile-extra.txt", q.url)
     }
 
     @Test fun renamedListIdsMoveToCurrentOnes() {

@@ -458,7 +458,7 @@
     <string name="about_license_value">GPL-3.0 (Orbit Browser에서 온 부분은 MPL 2.0)</string>
     <string name="about_info_contact">문의</string>
     <string name="about_info_privacy">개인정보 처리방침</string>
-    <string name="about_privacy_url">https://cihkill3.github.io/qtie_browser/privacy/</string>
+    <string name="about_privacy_url">https://qtieware.github.io/qtie_browser/privacy/</string>
     <!-- W30 고급 설정 -->
     <string name="adv_title">고급 설정</string>
     <string name="adv_entry_sum">성능·필터·영상·데이터 절약·진단</string>

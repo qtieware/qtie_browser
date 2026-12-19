@@ -192,11 +192,11 @@ object FilterLists {
             "YousList", "See source repository"
         ),
         // QTie 보강 목록 (W10, D-05): 모바일 사이트에서 기본 목록이 놓치는 광고 요소. 별도 공개 repo, 기본 꺼짐.
-        // W28: 이름을 Qrbit에서 QTie로 바꿨다(저장소 cihkill3/qtie-filters). 예전 id는 [RENAMED_IDS]로 옮긴다.
+        // W28: 이름을 Qrbit에서 QTie로 바꿨다(저장소 qtieware/qtie-filters). 예전 id는 [RENAMED_IDS]로 옮긴다.
         FilterList(
             "qtie-mobile-extra", "QTie — Mobile site fixes",
-            "https://raw.githubusercontent.com/cihkill3/qtie-filters/main/mobile-extra.txt", false,
-            "QTie (cihkill3/qtie-filters)", "GPL-3.0"
+            "https://raw.githubusercontent.com/qtieware/qtie-filters/main/mobile-extra.txt", false,
+            "QTie (qtieware/qtie-filters)", "GPL-3.0"
         )
     )
 

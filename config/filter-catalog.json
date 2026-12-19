@@ -283,8 +283,8 @@
     {
       "id": "qtie-mobile-extra",
       "name": "QTie — 모바일 사이트 보강",
-      "url": "https://raw.githubusercontent.com/cihkill3/qtie-filters/main/mobile-extra.txt",
-      "source": "QTie (cihkill3/qtie-filters)",
+      "url": "https://raw.githubusercontent.com/qtieware/qtie-filters/main/mobile-extra.txt",
+      "source": "QTie (qtieware/qtie-filters)",
       "license": "GPL-3.0",
       "trust": "APP_APPROVED",
       "defaultOn": false

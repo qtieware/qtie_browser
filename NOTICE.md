@@ -2,9 +2,9 @@
 
 **이 앱(배포되는 APK/AAB 전체)은 GNU General Public License v3.0(GPL-3.0)으로 배포한다.** 전문: [LICENSE](LICENSE).
 
-uBlock Origin의 scriptlet·redirect 리소스(GPL-3.0)를 앱에 넣기 때문이다 (명세 10.2, 13.3, D-21). 대응 소스는 공개 저장소 <https://github.com/cihkill3/qtie_browser>이며 버전마다 태그로 제공한다.
+uBlock Origin의 scriptlet·redirect 리소스(GPL-3.0)를 앱에 넣기 때문이다 (명세 10.2, 13.3, D-21). 대응 소스는 공개 저장소 <https://github.com/qtieware/qtie_browser>이며 버전마다 태그로 제공한다.
 
-이 앱은 Orbit Browser 2.7(커밋 `af58989`)을 2026년 11월부터 고쳐 만든 것이다. 고친 사람: cihkill (GitHub `cihkill3`).
+이 앱은 Orbit Browser 2.7(커밋 `af58989`)을 2026년 11월부터 고쳐 만든 것이다. 고친 사람: qtieware (GitHub `qtieware`).
 
 ## 구성 요소별 라이선스
 

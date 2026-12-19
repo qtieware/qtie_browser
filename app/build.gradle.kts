@@ -10,7 +10,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.cihkill.qtie"
+        applicationId = "com.qtieware.browser"
         minSdk = 29
         targetSdk = 36
         // 버전 (docs/release/versioning.md). 값은 gradle.properties에 적는다(W28부터 1.0.0 체계).

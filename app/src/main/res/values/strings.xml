@@ -280,15 +280,15 @@
 
     <!-- W29 앱 정보·개발자용 고급 설정 -->
     <string name="about_info_developer">Developer</string>
-    <string name="about_developer_name" translatable="false">cihkill</string>
+    <string name="about_developer_name" translatable="false">qtieware</string>
     <string name="about_info_source">Source code</string>
-    <string name="about_source_url" translatable="false">https://github.com/cihkill3/qtie_browser</string>
+    <string name="about_source_url" translatable="false">https://github.com/qtieware/qtie_browser</string>
     <string name="about_info_license">License</string>
     <string name="about_license_value">GPL-3.0 (parts from Orbit Browser: MPL 2.0)</string>
     <string name="about_info_contact">Contact</string>
-    <string name="about_contact_url" translatable="false">https://github.com/cihkill3/qtie_browser/issues</string>
+    <string name="about_contact_url" translatable="false">https://github.com/qtieware/qtie_browser/issues</string>
     <string name="about_info_privacy">Privacy policy</string>
-    <string name="about_privacy_url">https://cihkill3.github.io/qtie_browser/privacy/en/</string>
+    <string name="about_privacy_url">https://qtieware.github.io/qtie_browser/privacy/en/</string>
     <!-- W30 고급 설정 -->
     <string name="adv_title">Advanced settings</string>
     <string name="adv_entry_sum">Performance, filters, video, data saving, diagnostics</string>

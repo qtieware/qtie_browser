@@ -4,10 +4,10 @@ Android System WebView 기반의 가벼운 Android 브라우저입니다. [Orbit
 
 > 이 문서는 지금 앱에 있는 기능만 적습니다. 원본 Orbit에서 뺀 기능(페이지 번역, 주소창 위치 선택, 저장소 권한, 터키어 UI 등)과 Android 5~9 지원은 들어 있지 않습니다.
 
-- 소스 코드: <https://github.com/cihkill3/qtie_browser>
-- 문의·오류 신고: <https://github.com/cihkill3/qtie_browser/issues> (공개 게시판이니 개인정보를 적지 마세요)
-- 개인정보 처리방침: <https://cihkill3.github.io/qtie_browser/privacy/> · [English](https://cihkill3.github.io/qtie_browser/privacy/en/)
-- 개발자: cihkill
+- 소스 코드: <https://github.com/qtieware/qtie_browser>
+- 문의·오류 신고: <https://github.com/qtieware/qtie_browser/issues> (공개 게시판이니 개인정보를 적지 마세요)
+- 개인정보 처리방침: <https://qtieware.github.io/qtie_browser/privacy/> · [English](https://qtieware.github.io/qtie_browser/privacy/en/)
+- 개발자: qtieware
 
 ## 지원 환경
 - Android 10 이상 (minSdk 29)
@@ -52,7 +52,7 @@ scriptlet·redirect 리소스(`app/src/main/assets/adblock/resources.json`)는 `
 
 ## 📜 Licenses & Open Source
 
-This fork (QTie Browser, modified from Orbit Browser 2.7 since November 2026 by cihkill) is distributed as a whole under the **GNU General Public License v3.0 (GPL-3.0)** because it bundles uBlock Origin scriptlets (GPL-3.0). Files from Orbit Browser and their modifications remain under the **Mozilla Public License 2.0 (MPL 2.0)**. See `NOTICE.md`.
+This fork (QTie Browser, modified from Orbit Browser 2.7 since November 2026 by qtieware) is distributed as a whole under the **GNU General Public License v3.0 (GPL-3.0)** because it bundles uBlock Origin scriptlets (GPL-3.0). Files from Orbit Browser and their modifications remain under the **Mozilla Public License 2.0 (MPL 2.0)**. See `NOTICE.md`.
 
 ### Open Source Libraries & Components:
 - **Orbit Browser:** Mozilla Public License 2.0 (MPL 2.0)

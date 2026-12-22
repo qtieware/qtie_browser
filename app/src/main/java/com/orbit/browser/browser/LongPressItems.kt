@@ -24,6 +24,17 @@ object LongPressItems {
         BLOCK,
     }
 
+    /**
+     * "다른 앱으로 열기"를 보일 링크인가 (T41-2). 웹 주소와 tel:·mailto: 같은 외부 앱 주소만.
+     * file:은 다른 앱에 넘기면 예외(FileUriExposedException)로 앱이 끝나고, content:·javascript:·data:·blob:·about:은 넘길 것이 아니다.
+     */
+    fun canOpenExternal(url: String?): Boolean {
+        if (isHttp(url)) return true
+        val scheme = url?.trim()?.substringBefore(':', "")?.lowercase().orEmpty()
+        return scheme.isNotEmpty() && scheme.all { it in 'a'..'z' || it in '0'..'9' || it == '+' || it == '-' || it == '.' } &&
+            scheme[0] in 'a'..'z' && scheme !in INTERNAL_SCHEMES
+    }
+
     fun isHttp(url: String?): Boolean {
         val u = url?.trim()?.lowercase() ?: return false
         return u.startsWith("http://") || u.startsWith("https://")
@@ -46,8 +57,8 @@ object LongPressItems {
                 g += Item.SHARE_LINK
                 out += g
             } else {
-                // tel:, mailto: 등은 다른 앱으로 열기·주소 복사·공유만
-                out += listOf(Item.OPEN_EXTERNAL, Item.COPY_LINK, Item.SHARE_LINK)
+                // tel:, mailto: 등은 다른 앱으로 열기·주소 복사·공유만. file:·content: 같은 내부 주소는 열기를 뺀다
+                out += if (canOpenExternal(link)) listOf(Item.OPEN_EXTERNAL, Item.COPY_LINK, Item.SHARE_LINK) else listOf(Item.COPY_LINK, Item.SHARE_LINK)
             }
         }
         if (image != null) {

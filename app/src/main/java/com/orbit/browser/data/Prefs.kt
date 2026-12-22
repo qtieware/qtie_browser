@@ -37,6 +37,9 @@ class Prefs(context: Context) {
                 }
             }
         }
+        // 외부 앱 링크 기록 (T40-1): 연 사이트의 host가 들어 있어 자동 백업에 넣지 않는다. 예전 판이 orbit.xml에 둔 값을 한 번 옮긴다
+        // (기기 이전·클라우드 복원으로 옛 orbit.xml이 돌아온 경우에도 여기서 옮겨진다).
+        if (sp.contains(KEY_EXT_LOG)) synchronized(LOCK) { PrefMove.moveString(sp, spSession, KEY_EXT_LOG) }
         // W26 배포판 기본값: 새 설치에만 쓴다. 이미 쓰던 설치는 값을 저장한 적 없는 설정이 새 기본값으로 바뀌지 않게,
         // 예전 기본값을 그대로 적어 고정한다(한 번). 새 설치는 첫 실행 안내와 로컬 페이지 기본 항목을 예약한다.
         synchronized(LOCK) {
@@ -570,10 +573,13 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_EXT_ALWAYS, "").orEmpty().split('\n').filter { ExtLinkLog.validKey(it) }
         set(v) = sp.edit { putString(KEY_EXT_ALWAYS, v.filter { ExtLinkLog.validKey(it) }.distinct().take(ExtLinkLog.MAX_ENTRIES * 2).joinToString("\n")) }
 
-    /** 열었던 외부 앱 링크 기록(JSON, ExtLinkLog). 시크릿 탭은 넣지 않는다. 백업하지 않는다(방문 기록에 가깝다). */
+    /**
+     * 열었던 외부 앱 링크 기록(JSON, ExtLinkLog). 시크릿 탭은 넣지 않는다. 방문 기록에 가까워(연 사이트의 host가 든다)
+     * 자동 백업·기기 이전에 들지 않는 orbit_session.xml에 둔다 (T40-1). 사용자가 내보내는 백업 파일에도 넣지 않는다.
+     */
     var extLinkLog: List<ExtLinkLog.Entry>
-        get() = ExtLinkLog.parse(sp.getString(KEY_EXT_LOG, "[]"))
-        set(v) = sp.edit { putString(KEY_EXT_LOG, ExtLinkLog.format(v)) }
+        get() = ExtLinkLog.parse(spSession.getString(KEY_EXT_LOG, "[]"))
+        set(v) = spSession.edit { putString(KEY_EXT_LOG, ExtLinkLog.format(v)) }
 
     /** 팝업 차단 (W31). 켜면 사용자가 누르지 않았는데 열리는 새 창을 막는다(명세 5.24). 기본 켬. */
     var popupBlock: Boolean

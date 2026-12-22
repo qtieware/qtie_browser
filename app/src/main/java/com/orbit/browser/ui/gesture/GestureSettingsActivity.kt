@@ -16,6 +16,7 @@ import com.orbit.browser.browser.command.Command
 import com.orbit.browser.data.Prefs
 import com.orbit.browser.databinding.ActivityGestureSettingsBinding
 import com.orbit.browser.ui.bottombar.CommandUi
+import com.orbit.browser.ui.padForSystemBars
 
 /** 스와이프·파이 컨트롤·제스처 설정. 바꾸는 즉시 Prefs에 저장한다. */
 class GestureSettingsActivity : AppCompatActivity() {
@@ -27,6 +28,7 @@ class GestureSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityGestureSettingsBinding.inflate(layoutInflater)
         setContentView(b.root)
+        padForSystemBars()
         prefs = Prefs(this)
         b.toolbar.setNavigationOnClickListener { finish() }
 

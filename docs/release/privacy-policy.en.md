@@ -1,6 +1,6 @@
 # QTie Browser Privacy Policy
 
-Effective date: 2026-12-08
+Effective date: 2026-12-23
 
 QTie Browser ("the app") is a browser that shows web pages using Android System WebView. This document explains what information the app handles and where it is sent.
 
@@ -18,15 +18,16 @@ The following stays in the app's storage and is not sent to the developer.
 |---|---|---|
 | Browsing history | Addresses, titles and times of visited pages. Nothing is kept when "Save browsing history" is off | Settings > Privacy and protected connection > Clear browsing data (you choose what to delete), or "Clear data on exit" |
 | Cookies, site storage, cache | Data that web sites store in WebView | Same as above. Per site: Settings > Advanced settings > Privacy and diagnostics > Site permissions and data |
-| Open tab list | The addresses needed to restore your tabs on the next start. Not used when "Restore open tabs" is off | Close the tabs or turn the setting off |
+| Open tab list | The addresses needed to restore your tabs on the next start. Not used when "Restore open tabs" is off | Close the tabs or turn the setting off. If you select open tabs in "Clear data on exit", they are deleted when you exit the app |
 | Bookmarks, local page items | Addresses and titles you saved | Delete them on their screens |
-| Site icons | Copies of the icons that visited sites sent with their pages | Clear app data |
+| Site icons | Copies of the icons that visited sites sent with their pages | Deleted together with browsing history (icons of bookmarks and local page items are kept). Clear app data to remove all of them |
+| External app link record | The kind of link that opened another app from a web page, the site it was on, and the time | Deleted together with browsing history |
 | Download list | File name, source address and time of downloaded files | Remove from the download list |
 | Video positions | Per-address playback positions used to continue a video after a page is reloaded (ignored after 7 days) | Turn "Restore open tabs" off or clear app data |
 | Settings, filter subscriptions, your rules, per-site settings, sites allowed to open pop-ups, sites opened over HTTP | Values you chose | Change them in settings, or clear app data |
 | Crash report | Error details, app version, Android version and device model from an abnormal exit. Kept in one file on the device and **never sent automatically** | Settings > Advanced settings > Last crash report > Delete |
 
-Pages opened in private tabs are not written to history, the restored tab list, the site icon store or the video position file. Files downloaded in a private tab remain on the device.
+Pages opened in private tabs are not written to history, the restored tab list, the site icon store, the external app link record or the video position file. Files downloaded in a private tab remain on the device.
 
 Clearing the app's data in Android settings, or uninstalling the app, removes all of the above.
 
@@ -56,7 +57,7 @@ These happen only when you start them yourself.
 - **Sharing the crash report:** when you tap "Share", the report text is handed to the app you pick.
 - **File upload:** when you pick a file or take a photo with a camera app for a web page, only the chosen file is given to that page.
 
-**Android auto backup:** if Android backup is enabled on your device, Android may include the app's settings file (search engine, screen layout, filter subscriptions, your rules, per-site settings, the lists of sites allowed to open pop-ups and sites opened over HTTP, whether protection is on and its mode, and similar), your bookmarks and your local page items in the backup of your Google account or in the data moved to a new device. History, open tabs and cookies are not included. The proxy server address, the custom DNS address and the site list you entered for protection are not included either. This backup is performed by the Android system and the developer has no access to it. You can turn it off in the device's backup settings.
+**Android auto backup:** if Android backup is enabled on your device, Android may include the app's settings file (search engine, screen layout, filter subscriptions, your rules, per-site settings, the lists of sites allowed to open pop-ups and sites opened over HTTP, whether protection is on and its mode, and similar), your bookmarks and your local page items in the backup of your Google account or in the data moved to a new device. History, open tabs, cookies and the external app link record are not included. The proxy server address, the custom DNS address and the site list you entered for protection are not included either. This backup is performed by the Android system and the developer has no access to it. You can turn it off in the device's backup settings.
 
 ## 5. Permissions
 

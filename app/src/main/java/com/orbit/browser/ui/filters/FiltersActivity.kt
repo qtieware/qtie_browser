@@ -18,6 +18,7 @@ import com.orbit.browser.databinding.ActivityFiltersBinding
 import com.orbit.browser.databinding.ItemFilterBinding
 import com.orbit.browser.databinding.ItemFilterHeaderBinding
 import com.orbit.browser.databinding.ItemFilterCustomBinding
+import com.orbit.browser.ui.padForSystemBars
 
 /** 필터 설정: 상태, 목록별 켜기/끄기, 사용자 목록 주소, 사용자 규칙 (명세 10.3, 10.4). */
 class FiltersActivity : AppCompatActivity() {
@@ -34,6 +35,7 @@ class FiltersActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityFiltersBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
         prefs = Prefs(this)
         service = AdblockService.get(this)
 

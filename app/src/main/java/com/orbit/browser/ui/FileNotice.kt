@@ -65,7 +65,8 @@ class FileNotice(private val activity: ComponentActivity, private val bar: View,
     /** 페이지가 사용자 동작 없이 받으려던 파일을 막았다. */
     fun onBlocked(tab: Tab, file: AutoDownloads.Blocked): Boolean {
         val added = tab.autoDl.add(file)
-        Log.i(TAG, "auto-blocked " + (if (added) "new " else "dup ") + file.name + " mime=" + file.mime + " size=" + file.size + " " + file.url.take(80))
+        // 파일 이름·주소는 release 로그에 남기지 않는다 (T41-5)
+        Log.i(TAG, "auto-blocked " + (if (added) "new " else "dup ") + "mime=" + file.mime + " size=" + file.size + " " + com.orbit.browser.util.LogSafe.detail(file.name + " " + file.url.take(80)))
         place(tab)
         if (tab === host.currentTab) update(tab)
         return true
@@ -163,7 +164,7 @@ class FileNotice(private val activity: ComponentActivity, private val bar: View,
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 if (file == null) {
-                    Log.i(TAG, "blocked-open fail " + why + " " + f.name)
+                    Log.i(TAG, "blocked-open fail " + why + " " + com.orbit.browser.util.LogSafe.detail(f.name))
                     toast(R.string.file_notice_open_failed)
                     return@runOnUiThread
                 }
@@ -173,7 +174,7 @@ class FileNotice(private val activity: ComponentActivity, private val bar: View,
                         Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     ); true
                 } catch (_: Exception) { false }
-                Log.i(TAG, "blocked-open " + (if (ok) "ok " else "noapp ") + file.name + " bytes=" + file.length() + " mime=" + mime)
+                Log.i(TAG, "blocked-open " + (if (ok) "ok " else "noapp ") + "bytes=" + file.length() + " mime=" + mime + " " + com.orbit.browser.util.LogSafe.detail(file.name))
                 if (!ok) toast(R.string.dl_no_app)
             }
         }

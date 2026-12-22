@@ -59,4 +59,18 @@ class OpenedFilesTest {
         assertNull(OpenedFiles.idOf("https://f-0123456789abcdef0123456789abcdeg.file.qtie.invalid/a"))
         assertNull(OpenedFiles.displayName("https://example.com/a.html"))
     }
+
+    @Test
+    fun ownAuthority_seesThroughTheUserPrefix() {
+        val pkg = "com.qtieware.browser"
+        assertTrue(OpenedFiles.ownAuthority("com.qtieware.browser", pkg))
+        assertTrue(OpenedFiles.ownAuthority("com.qtieware.browser.capture", pkg))
+        assertTrue(OpenedFiles.ownAuthority("0@com.qtieware.browser.capture", pkg))
+        assertTrue(OpenedFiles.ownAuthority("10@com.qtieware.browser.capture", pkg))
+        assertTrue(OpenedFiles.ownAuthority("a@0@com.qtieware.browser.capture", pkg))
+        assertFalse(OpenedFiles.ownAuthority("com.qtieware.browserx.files", pkg))
+        assertFalse(OpenedFiles.ownAuthority("com.android.providers.downloads.documents", pkg))
+        assertFalse(OpenedFiles.ownAuthority("0@com.android.externalstorage.documents", pkg))
+        assertFalse(OpenedFiles.ownAuthority("com.qtieware.browser.capture@other.app", pkg))
+    }
 }

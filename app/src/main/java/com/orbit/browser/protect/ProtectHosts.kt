@@ -39,6 +39,13 @@ object ProtectHosts {
         }
     }
 
+    /**
+     * 인증을 요구한 쪽이 이 앱의 프록시(127.0.0.1:[port])인가. WebView는 host만 주거나 "host:port"로 준다.
+     * "127.0.0.1.example.com"처럼 앞부분만 같은 host에는 토큰을 주지 않는다.
+     */
+    fun isOwnProxy(host: String?, port: Int): Boolean =
+        host == "127.0.0.1" || (port in 1..65535 && host == "127.0.0.1:$port")
+
     /** WebView 프록시 규칙: `example.com`은 자신과 하위 도메인 둘 다. */
     fun proxyRules(list: List<String>): List<String> =
         list.flatMap { if (it.startsWith("*.")) listOf(it) else listOf(it, "*.$it") }.distinct()

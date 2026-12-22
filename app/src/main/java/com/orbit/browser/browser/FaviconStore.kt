@@ -79,6 +79,20 @@ object FaviconStore {
         }
     }
 
+    /**
+     * 방문 기록을 지울 때 (T40-3): 파일 이름이 방문한 host라 기록과 함께 지운다. [keepHosts](북마크·로컬 페이지 항목)의 것은 남기고,
+     * [since]가 0보다 크면 그 시각부터 고쳐진 것만 지운다. 작업 스레드에서 부른다.
+     */
+    fun clearVisited(context: Context, keepHosts: Set<String>, since: Long) {
+        val d = File(context.filesDir, "favicons")
+        val files = d.listFiles() ?: return
+        for (name in com.orbit.browser.data.HistoryTraces.staleIcons(files.map { it.name to it.lastModified() }, keepHosts, since)) {
+            try { File(d, name).delete() } catch (_: Throwable) { }
+        }
+        cache.evictAll()
+        missing.clear()
+    }
+
     fun load(context: Context, host: String): Bitmap? {
         val f = path(context, host)
         return if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null

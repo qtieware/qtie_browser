@@ -145,7 +145,7 @@ object Downloads {
      * 옮기지 못하면(권한이 사라짐, 공간 부족) null: 파일은 Download에 그대로 둔다.
      */
     private fun moveToTree(context: Context, dm: DownloadManager, dmId: Long, tree: Uri, name: String): Pair<Uri, String?>? {
-        val doc = try { DownloadDir.create(context, tree, name) } catch (t: Throwable) { Log.w(TAG, "고른 폴더에 파일을 만들지 못함: ${t.message}"); null }
+        val doc = try { DownloadDir.create(context, tree, name) } catch (t: Throwable) { Log.w(TAG, "고른 폴더에 파일을 만들지 못함: " + com.orbit.browser.util.LogSafe.why(t)); null }
             ?: return null
         return try {
             dm.openDownloadedFile(dmId).use { pfd ->
@@ -157,7 +157,7 @@ object Downloads {
             if (com.orbit.browser.BuildConfig.DEBUG) Log.i(TAG, "moved to tree: $name")
             doc to DownloadDir.displayName(context, doc)
         } catch (t: Throwable) {
-            Log.w(TAG, "고른 폴더로 옮기지 못함: ${t.message}")
+            Log.w(TAG, "고른 폴더로 옮기지 못함: " + com.orbit.browser.util.LogSafe.why(t))
             try { DownloadDir.delete(context, doc) } catch (_: Throwable) { }
             null
         }
@@ -345,7 +345,7 @@ object Downloads {
                     it.copy(status = DownloadRecord.Status.DONE, name = name ?: it.name, total = written, received = written, uri = uri.toString())
                 }
             } catch (t: Throwable) {
-                Log.w(TAG, "파일을 마무리하지 못함: ${t.message}")
+                Log.w(TAG, "파일을 마무리하지 못함: " + com.orbit.browser.util.LogSafe.why(t))
                 discard("file")
             }
         }
@@ -389,7 +389,7 @@ object Downloads {
             val cr = app.contentResolver
             // 사용자가 고른 폴더 (W31). 만들지 못하면 공용 Download에 받는다
             val doc = DownloadDir.tree(app)?.let { tree ->
-                try { DownloadDir.create(app, tree, name) } catch (t: Throwable) { Log.w(TAG, "고른 폴더에 파일을 만들지 못함: ${t.message}"); null }
+                try { DownloadDir.create(app, tree, name) } catch (t: Throwable) { Log.w(TAG, "고른 폴더에 파일을 만들지 못함: " + com.orbit.browser.util.LogSafe.why(t)); null }
             }
             val uri = doc ?: run {
                 val values = ContentValues().apply {
@@ -404,7 +404,7 @@ object Downloads {
             pageCancels[rec.id] = onCancel
             PageSink(app, rec.id, uri, out, document = doc != null).also { pageSinks[rec.id] = it }
         } catch (t: Throwable) {
-            Log.w(TAG, "파일을 만들지 못함: ${t.message}")
+            Log.w(TAG, "파일을 만들지 못함: " + com.orbit.browser.util.LogSafe.why(t))
             store(app).update(rec.id) { it.copy(status = DownloadRecord.Status.FAILED, reason = "file") }
             null
         }
@@ -514,7 +514,7 @@ object Downloads {
                     DownloadRecord.Kind.PAGE -> r.uri?.let { DownloadDir.delete(context, Uri.parse(it)) }
                 }
             } catch (t: Throwable) {
-                Log.w(TAG, "파일을 지우지 못함: ${t.message}")
+                Log.w(TAG, "파일을 지우지 못함: " + com.orbit.browser.util.LogSafe.why(t))
             }
         }
         store(context).remove(r.id)

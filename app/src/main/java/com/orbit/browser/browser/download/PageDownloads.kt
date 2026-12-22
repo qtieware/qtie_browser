@@ -142,7 +142,7 @@ class PageDownloads private constructor(private val web: WebView) {
                 var ok = !canceled
                 if (ok) {
                     try { sink?.write(Base64.decode(b64, Base64.DEFAULT)) ?: run { ok = false } } catch (t: Throwable) {
-                        Log.w(TAG, "쓰기 실패: ${t.message}"); ok = false
+                        Log.w(TAG, "쓰기 실패: " + com.orbit.browser.util.LogSafe.why(t)); ok = false
                     }
                 }
                 main.post {
@@ -286,7 +286,7 @@ class PageDownloads private constructor(private val web: WebView) {
                         view: WebView, message: WebMessageCompat, sourceOrigin: Uri, isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy,
                     ) {
                         val d = message.data ?: return
-                        try { pd.onMessage(d, isMainFrame, replyProxy) } catch (t: Throwable) { Log.w(TAG, "통로 오류: ${t.message}") }
+                        try { pd.onMessage(d, isMainFrame, replyProxy) } catch (t: Throwable) { Log.w(TAG, "통로 오류: " + com.orbit.browser.util.LogSafe.why(t)) }
                     }
                 })
                 pd.handler = WebViewCompat.addDocumentStartJavaScript(web, SCRIPT.replace("%NAME%", name), setOf("*"))

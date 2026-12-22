@@ -16,7 +16,7 @@ class AboutActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAboutBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setupSystemBars()
+        padForSystemBars()
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -59,12 +59,5 @@ class AboutActivity : AppCompatActivity() {
         try { startActivity(i) } catch (_: android.content.ActivityNotFoundException) {
             android.widget.Toast.makeText(this, addr, android.widget.Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun setupSystemBars() {
-        val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
     }
 }

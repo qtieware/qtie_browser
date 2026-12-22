@@ -343,7 +343,7 @@ class OrbitWebViewClient(
         Log.w(
             TAG,
             "oluşturucu öldü: çöktü=${detail.didCrash()}, " +
-                "öncelik=${detail.rendererPriorityAtExit()}, ${tab.pageUrl}"
+                "öncelik=${detail.rendererPriorityAtExit()} " + com.orbit.browser.util.LogSafe.detail(tab.pageUrl)
         )
         callbacks.onRendererGone(tab, view)
         return true

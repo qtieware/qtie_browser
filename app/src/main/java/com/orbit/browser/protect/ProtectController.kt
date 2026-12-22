@@ -28,7 +28,9 @@ object ProtectController {
     fun credentialsFor(host: String?, realm: String?): Pair<String, String>? {
         val p = proxy ?: return null
         if (realm != ProtectProxy.REALM) return null
-        if (host != null && !host.startsWith("127.0.0.1")) return null
+        val own = ProtectHosts.isOwnProxy(host, p.port)
+        if (com.orbit.browser.BuildConfig.DEBUG) Log.i(ProtectProxy.TAG, "auth host=$host port=" + p.port + " own=$own")
+        if (!own) return null
         return p.user to p.token
     }
 

@@ -34,4 +34,18 @@ class ProtectHostsTest {
         assertEquals(listOf("a.com", "*.a.com", "*.b.com"), ProtectHosts.proxyRules(listOf("a.com", "*.b.com")))
         assertEquals(listOf("*.b.com", "c.com"), ProtectHosts.remove("www.a.com", listOf("a.com", "*.b.com", "c.com")))
     }
+
+    @Test fun ownProxyIsMatchedExactly() {
+        assertTrue(ProtectHosts.isOwnProxy("127.0.0.1", 41234))
+        assertTrue(ProtectHosts.isOwnProxy("127.0.0.1:41234", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.1.evil.com", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.1.evil.com:41234", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.10", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.1:41235", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.1:", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("127.0.0.1:0", 0))
+        assertFalse(ProtectHosts.isOwnProxy("evil.com", 41234))
+        assertFalse(ProtectHosts.isOwnProxy("", 41234))
+        assertFalse(ProtectHosts.isOwnProxy(null, 41234))
+    }
 }

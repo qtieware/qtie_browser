@@ -39,6 +39,7 @@ class ListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
 
         db = BrowserDb.get(this)
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_HISTORY

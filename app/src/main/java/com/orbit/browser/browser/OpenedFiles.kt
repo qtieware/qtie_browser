@@ -95,6 +95,15 @@ object OpenedFiles {
         return name.ifEmpty { "file" }
     }
 
+    /**
+     * 이 앱 자신의 provider인가. "0@com.x.capture"처럼 사용자 번호가 붙은 authority도 같은 provider를 가리킨다
+     * (시스템은 마지막 '@' 뒤만 본다).
+     */
+    fun ownAuthority(authority: String, pkg: String): Boolean {
+        val a = authority.substringAfterLast('@')
+        return a == pkg || a.startsWith("$pkg.")
+    }
+
     // ---- Android 부분 ----
 
     /** 받은 주소의 내용을 캐시에 복사하고 열 주소를 돌려준다. 오래 걸릴 수 있으니 UI 스레드 밖에서 부른다. */
@@ -102,7 +111,7 @@ object OpenedFiles {
         val authority = uri.authority.orEmpty()
         val own = context.packageName
         if (!"content".equals(uri.scheme, ignoreCase = true) || authority.isEmpty()) return Result.Unsupported
-        if (authority == own || authority.startsWith("$own.")) return Result.Unsupported
+        if (ownAuthority(authority, own)) return Result.Unsupported
         val cr = context.contentResolver
         return try {
             var name: String? = null

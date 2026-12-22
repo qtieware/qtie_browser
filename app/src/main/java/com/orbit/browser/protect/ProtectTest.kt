@@ -13,6 +13,16 @@ object ProtectTest {
 
     data class Result(val ok: Boolean, val status: String, val ms: Long)
 
+    /**
+     * 시험할 주소로 다듬는다. scheme이 없으면 https://를 붙인다. "httpbin.org"처럼 http로 시작하는 host를
+     * 주소로 잘못 보지 않게 "http://"·"https://"로 시작하는지를 본다 (T41-1). 비어 있으면 null.
+     */
+    fun normalizeUrl(input: String): String? {
+        val s = input.trim()
+        if (s.isEmpty()) return null
+        return if (s.startsWith("http://", ignoreCase = true) || s.startsWith("https://", ignoreCase = true)) s else "https://$s"
+    }
+
     fun direct(url: String): Result {
         val t0 = System.nanoTime()
         return try {
@@ -27,9 +37,9 @@ object ProtectTest {
 
     fun viaProxy(p: ProtectProxy, url: String): Result {
         val t0 = System.nanoTime()
-        val u = URL(url)
-        val auth = "Proxy-Authorization: Basic " + Base64.encodeToString("${p.user}:${p.token}".toByteArray(), Base64.NO_WRAP)
         return try {
+            val u = URL(url)
+            val auth = "Proxy-Authorization: Basic " + Base64.encodeToString("${p.user}:${p.token}".toByteArray(), Base64.NO_WRAP)
             Socket().use { s ->
                 s.soTimeout = 10_000
                 s.connect(InetSocketAddress("127.0.0.1", p.port), 3000)

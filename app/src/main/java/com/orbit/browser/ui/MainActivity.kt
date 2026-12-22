@@ -394,6 +394,13 @@ class MainActivity : AppCompatActivity(),
 
         // 외부 링크로 시작해도 지난 세션을 먼저 복원하고, 그 뒤 링크를 새 탭으로 연다 (W7 리뷰 1: 예전에는
         // 링크 탭 하나로 세션을 덮어써 탭이 모두 사라졌다). 재생성(savedInstanceState)이면 intent를 다시 쓰지 않는다.
+        // 종료 시 데이터 삭제 (T40-2): 최근 앱에서 밀어 닫으면 onDestroy 없이 프로세스가 끝나 지워지지 않는다. 새로 시작할 때
+        // 세션을 복원하기 전에 한 번 더 지운다(이미 지웠어도 해가 없다). 시스템이 뒤에서 끝냈다가 되살린 화면
+        // (savedInstanceState가 있다)은 사용자가 끝낸 것이 아니므로 그대로 둔다.
+        if (savedInstanceState == null && prefs.clearOnExit) {
+            BrowsingData.clear(this, BrowsingData.Item.parse(prefs.clearExitItems))
+            BrowsingData.takeCloseTabs()   // 아직 연 탭이 없다
+        }
         pendingStartUrl = if (savedInstanceState == null) startUrl(intent) else null
         setIntent(Intent(Intent.ACTION_MAIN))
         restoreStoredSession()
@@ -445,9 +452,11 @@ class MainActivity : AppCompatActivity(),
         }
         override fun saveImage(url: String) = startDownload(tabs.current, url, null, null, null, -1)
         override fun openExternal(url: String) {
+            // file: 주소를 넘기면 FileUriExposedException으로 앱이 끝난다 (T41-2). 메뉴에서도 빼지만 여기서 한 번 더 막는다
+            if (!com.orbit.browser.browser.LongPressItems.canOpenExternal(url)) { toast(getString(R.string.no_app_for_link)); return }
             try {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(url)), null))
-            } catch (_: ActivityNotFoundException) { toast(getString(R.string.no_app_for_link)) }
+            } catch (_: Exception) { toast(getString(R.string.no_app_for_link)) }
         }
         override fun share(url: String) = shareUrl(url, null)
         override fun copy(text: String) {
@@ -628,6 +637,9 @@ class MainActivity : AppCompatActivity(),
     /** Paylaşılan metin, açılan bağlantı veya arama sorgusu. 주소 검증(FIX P1-2)을 통과한 것만. */
     private fun startUrl(intent: Intent?): String? {
         if (intent == null) return null
+        // 최근 앱 목록에서 다시 열었다 (T41-3): 시스템이 이 화면을 처음 띄운 intent를 그대로 다시 준다.
+        // 다른 앱의 링크로 시작했던 경우 그 링크를 또 열지 않는다
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         // 다른 앱이 건넨 파일(이메일 첨부 HTML 등, W29): 복사가 끝나면 따로 연다
         if (intent.action == Intent.ACTION_VIEW) {
             when (intent.data?.scheme?.lowercase()) {
@@ -780,7 +792,10 @@ class MainActivity : AppCompatActivity(),
         if (com.orbit.browser.media.PosKeep.onChange === posChanged) com.orbit.browser.media.PosKeep.onChange = null
         // 종료 시 데이터 삭제 (W34): 설정에서 고른 항목만 지운다
         if (prefs.clearOnExit && isFinishing) {
-            BrowsingData.clear(this, BrowsingData.Item.parse(prefs.clearExitItems))
+            val items = BrowsingData.Item.parse(prefs.clearExitItems)
+            // 열린 탭을 지우면 이 뒤로는 세션을 다시 저장하지 않는다 (T40-2)
+            if (BrowsingData.Item.TABS in items) sessionLoaded = false
+            BrowsingData.clear(this, items, exiting = true)
             BrowsingData.takeCloseTabs()   // 탭은 바로 아래에서 닫힌다
         }
         tabs.closeAll()
@@ -2092,10 +2107,11 @@ class MainActivity : AppCompatActivity(),
             Command.SHARE -> shareUrl(url, tab?.title)
             Command.PIN_SHORTCUT -> addToHomeScreen()
             Command.OPEN_EXTERNALLY -> {
+                if (!UrlUtils.isHttp(url)) return false
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 try {
                     startActivity(Intent.createChooser(intent, getString(com.orbit.browser.ui.bottombar.CommandUi.label(c))))
-                } catch (_: ActivityNotFoundException) {
+                } catch (_: Exception) {
                     return false
                 }
             }
@@ -2504,10 +2520,10 @@ class MainActivity : AppCompatActivity(),
         return true
     }
 
-    override fun onCreateNewTab(): Tab? {
+    override fun onCreateNewTab(opener: Tab): Tab? {
         // Сразу с готовым WebView: transport из window.open должен получить
         // живой view, иначе открывается пустой таб с главной.
-        val newTab = tabs.newWebTab()
+        val newTab = tabs.newWebTab(opener)
         if (newTab != null) refreshChromeNow()
         return newTab
     }

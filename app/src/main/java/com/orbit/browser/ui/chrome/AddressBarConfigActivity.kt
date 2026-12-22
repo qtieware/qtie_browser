@@ -9,8 +9,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -20,6 +18,7 @@ import com.orbit.browser.R
 import com.orbit.browser.browser.command.Command
 import com.orbit.browser.data.Prefs
 import com.orbit.browser.ui.bottombar.CommandUi
+import com.orbit.browser.ui.padForSystemBars
 
 /** 주소창 줄 버튼 구성 (W16): 하단바 구성과 같은 방식. 눌러서 추가·삭제, 끌어서 순서, 기본값 복원. 바꾸면 바로 저장. */
 class AddressBarConfigActivity : AppCompatActivity() {
@@ -80,10 +79,7 @@ class AddressBarConfigActivity : AppCompatActivity() {
         root.addView(androidx.core.widget.NestedScrollView(this).apply { addView(body) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val s = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(s.left, s.top, s.right, s.bottom); insets
-        }
+        padForSystemBars()
     }
 
     private fun changed() {

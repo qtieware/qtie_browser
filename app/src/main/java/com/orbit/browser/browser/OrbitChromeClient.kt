@@ -24,7 +24,8 @@ class OrbitChromeClient(
         fun onTitle(tab: Tab, title: String)
         fun onIcon(tab: Tab, icon: Bitmap?)
         fun onNewWindow(url: String?): Boolean
-        fun onCreateNewTab(): Tab?
+        /** [opener]: 새 창을 연 탭(현재 탭이 아닐 수 있다). */
+        fun onCreateNewTab(opener: Tab): Tab?
 
         /** Açılır pencere WebView'i açana bağlandıktan sonra çağrılır; sekme artık seçilebilir. */
         fun onNewTabReady(tab: Tab)
@@ -78,7 +79,7 @@ class OrbitChromeClient(
             return PopupProbe.capture(view, tab.incognito, resultMsg) { url -> if (url != null) host.onPopupBlocked(tab, url) }
         }
         ow?.let { it.popupInputUsed = it.lastUserInputAt }
-        val newTab = host.onCreateNewTab()
+        val newTab = host.onCreateNewTab(tab)
             // 탭이 없는 화면(웹앱 창): 주소를 알아내 같은 화면에서 연다
             ?: return PopupProbe.capture(view, tab.incognito, resultMsg) { url -> if (url != null) host.onNewWindow(url) }
         val web = newTab.webView

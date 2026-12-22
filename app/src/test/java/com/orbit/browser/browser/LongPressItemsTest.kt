@@ -82,4 +82,17 @@ class LongPressItemsTest {
         assertEquals("x\n||a^", LongPressItems.appendRule("x\n", "||a^"))
         assertEquals("||a^", LongPressItems.appendRule("||a^", " ||a^ "))
     }
+
+    @Test fun internalLinksAreNotOfferedToOtherApps() {
+        for (u in listOf("file:///sdcard/a.html", "FILE:///sdcard/a.html", "content://com.x/1", "javascript:void(0)", "data:text/html,x", "blob:https://e.com/1", "about:blank", "noscheme", "", ":x")) {
+            assertFalse(u, LongPressItems.canOpenExternal(u))
+        }
+        assertFalse(LongPressItems.canOpenExternal(null))
+        for (u in listOf("https://e.com/", "HTTP://e.com/", "tel:0101234", "mailto:a@e.com", "intent://x#Intent;end", "market://details?id=x")) {
+            assertTrue(u, LongPressItems.canOpenExternal(u))
+        }
+        // file: 링크의 메뉴에는 "다른 앱으로 열기"가 없다
+        assertEquals(listOf(listOf(Item.COPY_LINK, Item.SHARE_LINK)), LongPressItems.groups(Target(linkUrl = "file:///sdcard/a.html"), false))
+        assertEquals(listOf(listOf(Item.OPEN_EXTERNAL, Item.COPY_LINK, Item.SHARE_LINK)), LongPressItems.groups(Target(linkUrl = "mailto:a@e.com"), false))
+    }
 }

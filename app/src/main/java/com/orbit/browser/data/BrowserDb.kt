@@ -350,6 +350,15 @@ class BrowserDb private constructor(context: Context) :
         try { work() } catch (_: Throwable) { }
     }
 
+    /**
+     * DB 스레드에서 [work]를 실행하고 끝날 때까지 기다린다(최대 [timeoutMs]). 먼저 줄 선 작업이 모두 끝난 뒤에 실행된다.
+     * 종료 직전처럼 뒤로 미룰 수 없을 때만 쓴다. 시간 안에 끝났으면 true.
+     */
+    fun runIoWait(timeoutMs: Long, work: () -> Unit): Boolean = try {
+        io.submit { try { work() } catch (_: Throwable) { } }.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        true
+    } catch (_: Exception) { false }
+
     /** DB 스레드에서 [work]를 실행하고 결과를 메인 스레드로 돌려준다. */
     fun <T> runIo(work: () -> T, then: (T) -> Unit) = async(work, then)
 

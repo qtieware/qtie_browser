@@ -286,9 +286,7 @@ class ProtectSheet(
             .setTitle(R.string.protect_test)
             .setView(LinearLayout(context).apply { setPadding(px(20), px(8), px(20), 0); addView(e, LinearLayout.LayoutParams(-1, -2)) })
             .setPositiveButton(R.string.ok) { _, _ ->
-                var url = e.text.toString().trim()
-                if (url.isEmpty()) return@setPositiveButton
-                if (!url.startsWith("http")) url = "https://$url"
+                val url = ProtectTest.normalizeUrl(e.text.toString()) ?: return@setPositiveButton
                 runTest(url, out)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -302,14 +300,19 @@ class ProtectSheet(
         val mode = ProtectProxy.Mode.valueOf(prefs.protectMode)
         val cfg = ProtectProxy.Config(mode, 0, prefs.protectDohEndpoint(), prefs.protectUpstream.takeIf { it.isNotEmpty() })
         Thread {
-            val d = ProtectTest.direct(url)
-            val running = ProtectController.proxyOrNull()?.takeIf { it.running }
-            val p = running ?: ProtectProxy(cfg).also { it.start() }
-            val q = ProtectTest.viaProxy(p, url)
-            if (running == null) p.stop()
+            // 작업 스레드의 예외가 앱을 끝내지 않게 한다 (T41-1): 실패는 결과 줄에 보인다
+            fun failed(t: Throwable) = ProtectTest.Result(false, t.javaClass.simpleName + ": " + t.message, 0)
+            val d = try { ProtectTest.direct(url) } catch (t: Throwable) { failed(t) }
+            val q = try {
+                val running = ProtectController.proxyOrNull()?.takeIf { it.running }
+                val p = running ?: ProtectProxy(cfg).also { it.start() }
+                try { ProtectTest.viaProxy(p, url) } finally { if (running == null) p.stop() }
+            } catch (t: Throwable) { failed(t) }
             fun fmt(r: ProtectTest.Result) =
                 if (r.ok) context.getString(R.string.protect_test_ok) + " " + r.status else context.getString(R.string.protect_test_fail, r.status)
-            out.post { out.text = context.getString(R.string.protect_test_result, fmt(d), d.ms.toInt(), fmt(q), q.ms.toInt()) }
+            out.post {
+                try { out.text = context.getString(R.string.protect_test_result, fmt(d), d.ms.toInt(), fmt(q), q.ms.toInt()) } catch (_: Throwable) { }
+            }
         }.start()
     }
 }

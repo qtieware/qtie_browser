@@ -63,7 +63,7 @@ object ScriptletBridge {
             // 엔진이 뜨기 전에 열린 문서(앱 시작 직후 복구된 탭 등)는 잠깐 기다린다. 이 통로는 문서 시작에
             // 페이지 스크립트보다 먼저 한 번만 불리므로, 여기서 빈 글자를 주면 그 문서에는 scriptlet이 없다.
             if (!adblock.engine.isValid()) adblock.awaitEngine(ENGINE_WAIT_MS)
-            val s = try { adblock.engine.scriptlets(url) } catch (t: Throwable) { Log.w(TAG, "scriptlets 조회 실패", t); "" }
+            val s = try { adblock.engine.scriptlets(url) } catch (t: Throwable) { Log.w(TAG, "scriptlets 조회 실패: " + com.orbit.browser.util.LogSafe.why(t)); "" }
             if (com.orbit.browser.BuildConfig.DEBUG) Log.d(TAG, "get(${url.take(80)}) -> ${s.length}자")
             if (s.isEmpty()) return ""
             // uBO scriptlet은 주입 쪽이 만든 scriptletGlobals 객체를 전제로 한다(uBO·Brave가 감싸는 방식).

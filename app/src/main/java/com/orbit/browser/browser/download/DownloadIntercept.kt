@@ -181,6 +181,13 @@ object DownloadIntercept {
         if (scheme != "http" && scheme != "https") return null
         val host = uri.host ?: return null
         val path = uri.path.orEmpty()
+        if (post) {
+            // 다른 사이트가 보낸 POST는 WebView가 보낸다(쿠키 규칙을 WebView가 지킨다)
+            val origin = header(headers, "Origin")
+            val same = InterceptPolicy.postFromSameSite(origin, host)
+            if (BuildConfig.DEBUG) Log.i(TAG, "post origin=" + origin + " main=" + main + " same=" + same + " " + host)
+            if (!same) return null
+        }
         val why = InterceptPolicy.urlReason(path, uri.encodedQuery.orEmpty())
             ?: when {
                 InterceptPolicy.pageLike(path) -> null
@@ -286,13 +293,16 @@ object DownloadIntercept {
         var sent = false
         var resp: HttpResp? = null
         val startOrigin = originOf(start)
+        // 본문을 든 POST가 보낸 쪽과 다른 사이트로 넘어갔다: 그 뒤로는 사슬이 끝날 때까지 쿠키를 읽지도 쓰지도 않는다
+        val postOrigin = if (post != null) InterceptPolicy.originHost(header(base, "Origin")) else ""
+        var postLeft = false
         // 제3자 쿠키를 막는 설정이면, 프레임 요청이 리다이렉트로 다른 사이트에 닿았을 때 그 쿠키를 읽지도 쓰지도 않는다 (W21 H-6)
         val topHost = UrlUtils.host(tab.pageUrl.ifEmpty { tab.mainFrameUrl })
         val block3p = !request.isForMainFrame && try { com.orbit.browser.data.Prefs(app).blockThirdPartyCookies } catch (_: Throwable) { false }
         try {
             while (true) {
                 sent = false
-                val hopCm = if (block3p && !InterceptPolicy.sameSite(UrlUtils.host(url), topHost)) null else cm
+                val hopCm = if (postLeft || (block3p && !InterceptPolicy.sameSite(UrlUtils.host(url), topHost))) null else cm
                 val r = open(app, url, base, hopCm, body, originOf(url) != startOrigin) { sent = true }
                 resp = r
                 for (v in r.all("Set-Cookie")) try { hopCm?.setCookie(url, v) } catch (_: Throwable) { }
@@ -301,11 +311,25 @@ object DownloadIntercept {
                     val loc = r.header("Location")?.trim()
                     r.close(); resp = null
                     if (loc.isNullOrEmpty() || ++hops > MAX_HOPS) { counters.incrementAndGet(3); return null }
-                    val next = try { URL(URL(url), loc).toString() } catch (_: Exception) { loc }
-                    if (!next.startsWith("http://") && !next.startsWith("https://")) return redirect(next)
+                    // http(s)가 아닌 곳: 외부 앱 주소만 이동 문서로 넘긴다. javascript: 같은 것을 넘기면 원래 주소의 출처에서 실행된다
+                    val clean = InterceptPolicy.cleanLocation(loc)
+                    val next = when (InterceptPolicy.redirectKind(clean)) {
+                        InterceptPolicy.RedirectKind.APP -> return redirect(clean)
+                        InterceptPolicy.RedirectKind.UNSAFE -> null
+                        InterceptPolicy.RedirectKind.WEB -> try { URL(URL(url), clean).toString() } catch (_: Exception) { null }
+                    }
+                    if (next == null || !(next.startsWith("http://") || next.startsWith("https://"))) {
+                        // 이미 보낸 POST는 WebView에 되돌리지 않는다. 그 밖에는 WebView가 이 주소를 직접 요청해 스스로 막는다
+                        if (body != null) { counters.incrementAndGet(3); return failed() }
+                        return giveUp(hops - 1, url, "unsafe_redirect")
+                    }
                     url = next
                     // 301·302·303 뒤는 GET, 307·308은 같은 본문으로 다시
                     if (code != 307 && code != 308) body = null
+                    else if (body != null && InterceptPolicy.postLeavesSite(postOrigin, UrlUtils.host(url))) {
+                        postLeft = true
+                        if (BuildConfig.DEBUG) Log.i(TAG, "post leaves site: no cookies from " + UrlUtils.host(url))
+                    }
                     continue
                 }
                 val cd = r.header("Content-Disposition")
@@ -322,7 +346,7 @@ object DownloadIntercept {
                     // POST는 다시 보내지 않는다. 못 읽으면 "download" + 확장자.
                     val cdName = if (InterceptPolicy.garbled(cd) && body == null) {
                         val origin = originOf(url) != startOrigin
-                        NameProbe.disposition(url) { hopUrl -> requestHeaders(app, hopUrl, base, if (block3p && !InterceptPolicy.sameSite(UrlUtils.host(hopUrl), topHost)) null else cm, null, origin || originOf(hopUrl) != startOrigin) } ?: cd
+                        NameProbe.disposition(url) { hopUrl -> requestHeaders(app, hopUrl, base, if (postLeft || (block3p && !InterceptPolicy.sameSite(UrlUtils.host(hopUrl), topHost))) null else cm, null, origin || originOf(hopUrl) != startOrigin) } ?: cd
                     } else cd
                     val name = DownloadPolicy.fileName(url, cdName, mime)
                     val total = if (r.header("Content-Encoding") != null) -1L else r.header("Content-Length")?.trim()?.toLongOrNull() ?: -1L

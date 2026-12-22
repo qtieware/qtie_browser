@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.orbit.browser.R
 import com.orbit.browser.browser.command.Command
 import com.orbit.browser.data.Prefs
+import com.orbit.browser.ui.padForSystemBars
 
 /**
  * Bottom bar config screen (spec 5.6): shows available commands and the main/sub rows,
@@ -32,6 +33,7 @@ class BottomBarConfigActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_bottombar_config)
+        padForSystemBars()
         findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
             .setNavigationOnClickListener { finish() }
         prefs = Prefs(this)

@@ -64,7 +64,7 @@ class HeldDownload internal constructor(
 
     internal fun start() = pool.execute {
         // 작업 스레드의 예외가 앱을 끝내지 않게 한다
-        try { run() } catch (t: Throwable) { Log.w(TAG, "held download: " + t); resp.close() }
+        try { run() } catch (t: Throwable) { Log.w(TAG, "held download: " + com.orbit.browser.util.LogSafe.why(t)); resp.close() }
     }
 
     private fun run() {

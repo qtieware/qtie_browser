@@ -114,7 +114,7 @@
     <string name="clr_range_all">전체</string>
     <string name="clr_range_note">기간은 방문 기록과 다운로드 기록에만 적용됩니다. 나머지는 고르면 전부 지웁니다.</string>
     <string name="clr_history">방문 기록</string>
-    <string name="clr_history_sum">방문한 주소·제목·시각. 주소창 추천과 자주 방문한 사이트에서도 빠집니다</string>
+    <string name="clr_history_sum">방문한 주소·제목·시각, 사이트 아이콘, 다른 앱을 연 링크 기록. 주소창 추천과 자주 방문한 사이트에서도 빠집니다</string>
     <string name="clr_cookies">쿠키·사이트 데이터</string>
     <string name="clr_cookies_sum">사이트가 저장한 쿠키와 저장소. 대부분의 사이트에서 로그인이 풀립니다</string>
     <string name="clr_cache">캐시된 이미지·파일</string>

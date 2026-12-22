@@ -72,8 +72,11 @@ class TabManager(
      * işlenene kadar canlı kalmalı, yoksa açılır pencere içeriğini alamaz.
      * Seçimi o mesajdan sonra çağıran yapar.
      */
-    fun newWebTab(): Tab? {
-        val tab = Tab(nextId++, current?.incognito == true)
+    fun newWebTab(from: Tab? = current): Tab? {
+        // 창을 연 탭 (T41-4): 뒤에 있는 탭이 연 창도 그 탭의 시크릿 여부·자리를 따른다. 전에는 현재 탭의 것을 썼다.
+        // 그 사이 닫힌 탭이면 현재 탭으로 본다
+        val opener = from?.takeIf { it in _tabs } ?: current
+        val tab = Tab(nextId++, opener?.incognito == true)
         try {
             // Hiçbir şey yüklenmez: Chromium daha önce gezinmiş bir WebView'i
             // açılır pencere olarak reddedip uygulamayı çökertiyor
@@ -83,9 +86,10 @@ class TabManager(
         } catch (_: Throwable) {
             return null
         }
-        tab.opener = current
-        tab.parent = current
-        _tabs.add(insertIndex(), tab)
+        tab.opener = opener
+        tab.parent = opener
+        val at = opener?.let { _tabs.indexOf(it) } ?: -1
+        _tabs.add(if (at < 0) _tabs.size else at + 1, tab)
         liveOrder.add(tab)
         return tab
     }

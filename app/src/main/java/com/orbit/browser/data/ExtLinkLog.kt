@@ -138,4 +138,7 @@ object ExtLinkLog {
     }
 
     fun remove(list: List<Entry>, key: String): List<Entry> = list.filter { it.key != key }
+
+    /** 방문 기록을 지울 때 (T40-3): [since]가 0 이하면 전부, 아니면 그 시각(ms)부터 연 종류만 지운다. */
+    fun clearSince(list: List<Entry>, since: Long): List<Entry> = if (since <= 0L) emptyList() else list.filter { it.last < since }
 }

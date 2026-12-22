@@ -102,11 +102,95 @@ class InterceptPolicyTest {
         assertFalse(InterceptPolicy.sameSite("", "example.com"))
     }
 
+    @Test fun sharedDomainsAreSplitByOwner() {
+        assertFalse(InterceptPolicy.sameSite("a.github.io", "b.github.io"))
+        assertTrue(InterceptPolicy.sameSite("a.github.io", "a.github.io"))
+        assertTrue(InterceptPolicy.sameSite("docs.a.github.io", "a.github.io"))
+        assertEquals("a.github.io", InterceptPolicy.site("x.y.A.GitHub.io."))
+        assertEquals("github.io", InterceptPolicy.site("github.io"))
+        assertFalse(InterceptPolicy.sameSite("github.io", "a.github.io"))
+        for (d in listOf(
+            "github.io", "gitlab.io", "pages.dev", "workers.dev", "netlify.app", "vercel.app", "web.app", "firebaseapp.com", "appspot.com",
+            "herokuapp.com", "azurewebsites.net", "cloudfront.net", "blogspot.com", "tistory.com", "glitch.me", "onrender.com", "fly.dev", "r2.dev",
+        )) {
+            assertFalse(d, InterceptPolicy.sameSite("alice.$d", "bob.$d"))
+            assertTrue(d, InterceptPolicy.sameSite("www.alice.$d", "alice.$d"))
+        }
+        // amazonaws.com은 host 전체가 사이트
+        assertFalse(InterceptPolicy.sameSite("a.s3.amazonaws.com", "b.s3.amazonaws.com"))
+        assertFalse(InterceptPolicy.sameSite("a.s3.ap-northeast-2.amazonaws.com", "b.s3.ap-northeast-2.amazonaws.com"))
+        assertTrue(InterceptPolicy.sameSite("a.s3.amazonaws.com", "A.s3.amazonaws.com"))
+        // 목록에 없는 도메인은 전과 같다
+        assertTrue(InterceptPolicy.sameSite("m.example.com", "cdn.example.com"))
+        assertTrue(InterceptPolicy.sameSite("www.example.co.kr", "file.example.co.kr"))
+        assertEquals("github.com", InterceptPolicy.site("gist.github.com"))
+        assertEquals("example.io", InterceptPolicy.site("a.example.io"))
+    }
+
     @Test fun redirectDocumentEscapesTheAddress() {
         val h = InterceptPolicy.redirectHtml("https://e.com/a?x=1&y=\"</script><b>")
         assertTrue(h, h.contains("location.replace(\"https://e.com/a?x=1\\u0026y=\\\"\\u003c/script\\u003e\\u003cb\\u003e\")"))
         assertFalse(h.substringAfter("location.replace(").substringBefore("</script>").contains("<"))
         assertTrue(h, h.contains("content=\"0;url=https://e.com/a?x=1&amp;y=&quot;&lt;/script&gt;&lt;b&gt;\""))
+    }
+
+    @Test fun postIsTakenOnlyFromTheSameSite() {
+        assertTrue(InterceptPolicy.postFromSameSite("https://www.example.co.kr", "file.example.co.kr"))
+        assertTrue(InterceptPolicy.postFromSameSite("http://10.0.2.2:8390", "10.0.2.2"))
+        assertTrue(InterceptPolicy.postFromSameSite("HTTPS://Board.Example.com:8443", "board.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("https://evil.example.org", "bank.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("http://localhost:8391", "10.0.2.2"))
+        assertFalse(InterceptPolicy.postFromSameSite("https://bank.example.com.evil.net", "bank.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("https://bank.example.com@evil.net", "bank.example.com"))
+        // 보낸 쪽을 모르면 대신 보내지 않는다
+        assertFalse(InterceptPolicy.postFromSameSite(null, "bank.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("", "bank.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("null", "bank.example.com"))
+        assertFalse(InterceptPolicy.postFromSameSite("bank.example.com", "bank.example.com"))
+    }
+
+    @Test fun postCarriedToAnotherSiteLosesCookies() {
+        val evil = InterceptPolicy.originHost("https://evil.example.org")
+        // evil → evil(307) → 대상: 다른 사이트
+        assertTrue(InterceptPolicy.postLeavesSite(evil, "bank.example.com"))
+        // 같은 사이트 안의 307·308은 그대로
+        assertFalse(InterceptPolicy.postLeavesSite(evil, "files.example.org"))
+        assertFalse(InterceptPolicy.postLeavesSite(InterceptPolicy.originHost("http://10.0.2.2:8390"), "10.0.2.2"))
+        // 보낸 쪽을 모르면 다른 사이트로 본다
+        assertTrue(InterceptPolicy.postLeavesSite("", "bank.example.com"))
+        assertTrue(InterceptPolicy.postLeavesSite(InterceptPolicy.originHost("null"), "bank.example.com"))
+    }
+
+    @Test fun originHostReadsTheHostOnly() {
+        assertEquals("a.example.com", InterceptPolicy.originHost("https://A.example.com:8443"))
+        assertEquals("[::1]", InterceptPolicy.originHost("http://[::1]:8080"))
+        assertEquals("", InterceptPolicy.originHost("null"))
+        assertEquals("", InterceptPolicy.originHost(null))
+    }
+
+    @Test fun redirectKindRefusesSchemesTheWebViewRunsItself() {
+        val unsafe = InterceptPolicy.RedirectKind.UNSAFE
+        for (loc in listOf(
+            "javascript:alert(document.domain)", "JavaScript:alert(1)", "  javascript:alert(1)", "\u0001\u001fjavascript:alert(1)",
+            "java\tscript:alert(1)", "java\nscr\ript:alert(1)", "\tjavascript\t:alert(1)", "data:text/html,<script>alert(1)</script>",
+            "DATA:text/html;base64,PHNjcmlwdD4=", "vbscript:msgbox(1)", "file:///data/data/x/shared_prefs/orbit.xml",
+            "content://com.qtieware.browser.capture/x", "blob:https://e.com/0a1b", "about:blank", "filesystem:https://e.com/temporary/x",
+            "chrome://version", "view-source:https://e.com/", "ws://e.com/", "ftp://e.com/a",
+        )) assertEquals(loc, unsafe, InterceptPolicy.redirectKind(loc))
+    }
+
+    @Test fun redirectKindKeepsWebAndAppLinks() {
+        val web = InterceptPolicy.RedirectKind.WEB
+        val app = InterceptPolicy.RedirectKind.APP
+        for (loc in listOf("https://e.com/a", "HTTP://e.com/a", " http://e.com/a ", "/down/file.pdf", "//cdn.e.com/a", "file.pdf", "?x=1", "a b:c", ""))
+            assertEquals(loc, web, InterceptPolicy.redirectKind(loc))
+        for (loc in listOf("intent://scan/#Intent;scheme=zxing;package=com.x;end", "market://details?id=com.x", "tel:0212345678", "mailto:a@e.com", "kakaotalk://launch", "Intent:#Intent;end"))
+            assertEquals(loc, app, InterceptPolicy.redirectKind(loc))
+    }
+
+    @Test fun cleanLocationDropsWhatBrowsersDrop() {
+        assertEquals("javascript:alert(1)", InterceptPolicy.cleanLocation(" \u0000java\tscri\r\npt:alert(1) "))
+        assertEquals("https://e.com/a b", InterceptPolicy.cleanLocation("https://e.com/a b"))
     }
 
     @Test fun garbledHeaderIsDetected() {

@@ -153,7 +153,7 @@
     <string name="clr_range_all">All time</string>
     <string name="clr_range_note">The time range applies to browsing history and download history only. Other items are deleted entirely.</string>
     <string name="clr_history">Browsing history</string>
-    <string name="clr_history_sum">Visited addresses, titles and times. Also removed from address bar suggestions and most visited sites</string>
+    <string name="clr_history_sum">Visited addresses, titles and times, site icons, and the record of links that opened other apps. Also removed from address bar suggestions and most visited sites</string>
     <string name="clr_cookies">Cookies and site data</string>
     <string name="clr_cookies_sum">Cookies and storage saved by sites. Signs you out of most sites</string>
     <string name="clr_cache">Cached images and files</string>

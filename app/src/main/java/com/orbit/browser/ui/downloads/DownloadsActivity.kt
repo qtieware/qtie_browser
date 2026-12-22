@@ -16,6 +16,7 @@ import com.orbit.browser.browser.download.DownloadRecord
 import com.orbit.browser.browser.download.DownloadStore
 import com.orbit.browser.browser.download.Downloads
 import com.orbit.browser.databinding.ActivityListBinding
+import com.orbit.browser.ui.padForSystemBars
 
 /**
  * 다운로드 목록 (W20-2). 받는 중·완료·실패 항목을 최신순으로 보이고, 열기·공유·다시 시도·취소·지우기를 한다.
@@ -40,6 +41,7 @@ class DownloadsActivity : AppCompatActivity(), DownloadStore.Listener {
         super.onCreate(savedInstanceState)
         binding = ActivityListBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        padForSystemBars()
         store = Downloads.store(this)
 
         setSupportActionBar(binding.toolbar)

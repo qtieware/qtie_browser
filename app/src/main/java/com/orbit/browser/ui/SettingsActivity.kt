@@ -55,7 +55,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setupSystemBars()
+        padForSystemBars()
 
         prefs = Prefs(this)
         adblock = AdblockService.get(this)
@@ -112,13 +112,6 @@ class SettingsActivity : AppCompatActivity() {
             SEC_SITES -> R.string.set_sites
             else -> null
         }
-    }
-
-    private fun setupSystemBars() {
-        val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
     }
 
     private fun build() {
@@ -387,6 +380,8 @@ class SettingsActivity : AppCompatActivity() {
         action(getString(R.string.pref_clear_now), null) {
             ClearDataDialog.show(this, BrowsingData.DEFAULT_NOW, pickOnly = false) { done ->
                 toast(getString(R.string.clr_done, ClearDataDialog.names(this, done)))
+                // 이 화면에 보이는 값(열었던 앱 링크 수, HTTP로 여는 사이트)도 지워졌을 수 있다
+                build()
             }
         }
 

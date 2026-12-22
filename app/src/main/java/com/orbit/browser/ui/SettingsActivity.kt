@@ -1418,15 +1418,19 @@ class SettingsActivity : AppCompatActivity() {
                 getString(R.string.backup_error_io)
             }
             runOnUiThread {
-                // 가져온 테마를 바로 적용한다 (바뀌었으면 AppCompat이 열린 화면을 다시 만든다)
-                AppCompatDelegate.setDefaultNightMode(
-                    when (prefs.theme) {
-                        1 -> AppCompatDelegate.MODE_NIGHT_NO
-                        2 -> AppCompatDelegate.MODE_NIGHT_YES
-                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                    }
-                )
-                if (!isFinishing) { toast(msg); build() }
+                // 가져온 테마를 바로 적용한다. 이 화면은 uiMode를 직접 처리(configChanges)하므로
+                // 테마가 바뀌었으면 테마 고르기와 같이 화면을 다시 만든다 (build()만 하면 글자색만 바뀐다).
+                val mode = when (prefs.theme) {
+                    1 -> AppCompatDelegate.MODE_NIGHT_NO
+                    2 -> AppCompatDelegate.MODE_NIGHT_YES
+                    else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                }
+                val themeChanged = AppCompatDelegate.getDefaultNightMode() != mode
+                AppCompatDelegate.setDefaultNightMode(mode)
+                if (!isFinishing) {
+                    toast(msg)
+                    if (themeChanged) recreate() else build()
+                }
             }
         }.start()
     }

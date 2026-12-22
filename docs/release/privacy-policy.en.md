@@ -75,7 +75,7 @@ The app is not directed at children and collects personal information from no on
 
 The developer holds no information about you, so there is nothing to request deletion of. Information on your device can be deleted by you as described in section 2.
 
-Contact: <https://github.com/qtieware/qtie_browser/issues> (developer: qtieware)
+Contact: issues page <https://github.com/qtieware/qtie_browser/issues> or email <qtieware@gmail.com> (developer: qtieware)
 
 The issue tracker above is public. Please do not post personal information there.
 

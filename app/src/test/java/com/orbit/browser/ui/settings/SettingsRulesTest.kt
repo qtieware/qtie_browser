@@ -15,6 +15,6 @@ class SettingsRulesTest {
 
     @Test fun backupFileName() {
         val n = SettingsRules.backupFileName(0L)
-        assertTrue(n.startsWith("qtie-backup-") && n.endsWith(".json"))
+        assertTrue(n.startsWith("qtie-browser-backup-") && n.endsWith(".json"))
     }
 }

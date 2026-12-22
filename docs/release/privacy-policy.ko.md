@@ -75,7 +75,7 @@ Android 기기 설정에서 삭제하거나 앱을 삭제하면 위 정보가 �
 
 개발자는 사용자의 정보를 가지고 있지 않으므로 삭제를 요청할 대상 정보가 없습니다. 기기 안의 정보는 2절의 방법으로 사용자가 직접 지울 수 있습니다.
 
-문의: <https://github.com/qtieware/qtie_browser/issues> (개발자: qtieware)
+문의: 이슈 페이지 <https://github.com/qtieware/qtie_browser/issues> 또는 이메일 <qtieware@gmail.com> (개발자: qtieware)
 
 위 문의 게시판은 누구나 볼 수 있습니다. 개인정보를 적지 마세요.
 

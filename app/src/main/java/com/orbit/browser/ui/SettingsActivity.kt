@@ -1417,7 +1417,17 @@ class SettingsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 getString(R.string.backup_error_io)
             }
-            runOnUiThread { if (!isFinishing) { toast(msg); build() } }
+            runOnUiThread {
+                // 가져온 테마를 바로 적용한다 (바뀌었으면 AppCompat이 열린 화면을 다시 만든다)
+                AppCompatDelegate.setDefaultNightMode(
+                    when (prefs.theme) {
+                        1 -> AppCompatDelegate.MODE_NIGHT_NO
+                        2 -> AppCompatDelegate.MODE_NIGHT_YES
+                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    }
+                )
+                if (!isFinishing) { toast(msg); build() }
+            }
         }.start()
     }
 
@@ -1466,7 +1476,7 @@ class SettingsActivity : AppCompatActivity() {
 object SettingsRules {
     fun backupFileName(nowMs: Long): String {
         val fmt = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
-        return "qtie-backup-" + fmt.format(java.util.Date(nowMs)) + ".json"
+        return "qtie-browser-backup-" + fmt.format(java.util.Date(nowMs)) + ".json"
     }
 
     /** Empty tag means follow the system locale. */

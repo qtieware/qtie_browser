@@ -27,7 +27,8 @@ class AboutActivity : AppCompatActivity() {
         binding.aboutSourceValue.text = getString(R.string.about_source_url).removePrefix("https://")
         binding.aboutContactValue.text = getString(R.string.about_contact_url).removePrefix("https://")
         binding.aboutSource.setOnClickListener { open(getString(R.string.about_source_url)) }
-        binding.aboutContact.setOnClickListener { open(getString(R.string.about_contact_url)) }
+        binding.aboutContactValue.setOnClickListener { open(getString(R.string.about_contact_url)) }
+        binding.aboutEmailValue.setOnClickListener { sendMail(getString(R.string.about_contact_email)) }
         // 개인정보 처리방침 (T29-4, Play 요구): 한국어 /privacy/, 그 밖은 영어 /privacy/en/
         binding.aboutPrivacyValue.text = getString(R.string.about_privacy_url).removePrefix("https://")
         binding.aboutPrivacy.setOnClickListener { open(getString(R.string.about_privacy_url)) }
@@ -50,6 +51,14 @@ class AboutActivity : AppCompatActivity() {
                 .setClass(this, MainActivity::class.java)
         )
         finish()
+    }
+
+    /** 메일 앱으로 문의 메일을 쓴다. 메일 앱이 없으면 주소만 알린다. */
+    private fun sendMail(addr: String) {
+        val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:$addr"))
+        try { startActivity(i) } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(this, addr, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setupSystemBars() {

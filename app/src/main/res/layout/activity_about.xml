@@ -182,6 +182,17 @@
                         android:text="@string/about_contact_url"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/aboutEmailValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="@string/about_contact_email"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <LinearLayout
